@@ -513,7 +513,9 @@
                 <package name="bl_mynnedmf_in" description="parameterization of MYNN-EDMF Planetary Boundary Layer."/>
                 <package name="bl_tke_edmf_in" description="parameterization of GFS-UFS TKE-EDMF Planetary Boundary Layer."/>
                 <package name="bl_mynnedmf_tkebudget_in" description="TKE budget variables for output in MYNN-EDMF."/>
-                <package name="bl_mynnedmf_output_in" description="additional diagnostic variables output in MYNN-EDMF."/>
+                <package name="bl_mynn_diags2d_in" description="realtime mode 2D diagnostic variables output in MYNN-EDMF."/>
+                <package name="bl_mynn_diags2dextra_in" description="research mode 2D diagnostic variables output in MYNN-EDMF."/>
+                <package name="bl_mynn_diags3d_in" description="additional 3D diagnostic variables output in MYNN-EDMF."/>
                 <package name="sf_noahmp_in" description="parameterization of NOAH-MP land surface scheme."/>
 		<package name="bl_myj_in" description="parameterization of MYJ Planetary Boundary Layer."/>
                 <package name="lsm_ruc_in" description="parameterization of the RUC land surface."/>
@@ -615,16 +617,14 @@
 			<var name="cell_gradient_coef_x"/>
 			<var name="cell_gradient_coef_y"/>
 #endif
+#ifdef MPAS_UFS_DYCORE
+                        <var name="islake_lu"/>
+#endif
 #ifdef DO_PHYSICS
-			<var name="isltyp"/>
-			<var name="ivgtyp"/>
 			<var name="mminlu"/>
 			<var name="isice_lu"/>
 			<var name="iswater_lu"/>
 			<var name="landmask"/>
-			<var name="shdmin"/>
-			<var name="shdmax"/>
-			<var name="snoalb"/>
 			<var name="albedo12m"/>
 			<var name="greenfrac"/>
 			<var name="landusef"/>
@@ -673,6 +673,11 @@
 			<var name="surface_pressure"/>
 
 #ifdef DO_PHYSICS
+			<var name="isltyp"/>
+			<var name="ivgtyp"/>
+			<var name="snoalb"/>
+			<var name="shdmin"/>
+			<var name="shdmax"/>
 			<var name="sfc_albbck"/>
 			<var name="skintemp"/>
 			<var name="snow"/>
@@ -745,6 +750,11 @@
 			<var name="surface_pressure"/>
 
 #ifdef DO_PHYSICS
+			<var name="isltyp"/>
+			<var name="ivgtyp"/>
+			<var name="snoalb"/>
+			<var name="shdmin"/>
+			<var name="shdmax"/>
 			<var name="rainprod"/>
 			<var name="evapprod"/>
 			<var name="re_cloud"/>
@@ -1250,6 +1260,15 @@
 			<var name="maxtkeprod_dd"/>
 			<var name="cldtop_cooling"/>
 			<var name="ent_eff"/>
+			<var name="lwp_bl"/>
+			<var name="iwp_bl"/>
+			<var name="swp_bl"/>
+			<var name="wspd10"/>
+			<var name="wspd80"/>
+			<var name="wspd160"/>
+			<var name="cldceil"/>
+			<var name="maxcldfra"/>
+			<var name="maxcldfra_pbl"/>
 			<var name="hpbl"/>
 			<var name="kpbl"/>
                         <var name="rublten"/>
@@ -2998,6 +3017,11 @@
                      description="configuration of gravity wave drag over orography"
                      possible_values="`suite',`bl_ysu_gwdo',`bl_ugwp_gwdo',`off'"/>
 
+                <nml_option name="config_alpha_fd" type="real" default_value="12.0" in_defaults="false"
+                     units="-"
+                     description="alpha coefficient for turbulent orographic form drag"
+                     possible_values="Non-negative real values"/>
+
                 <nml_option name="config_ngw_scheme" type="logical" default_value="false" in_defaults="false"
                      units="-"
                      description="logical for non-stationary gravity wave drag scheme"
@@ -3125,7 +3149,12 @@
                      description="=1:activate TKE transport with the EDMF option of the MYNN PBL scheme (=0 otherwise)"
                      possible_values="0,1"/>
 
-                <nml_option name="config_mynn_edmf_output" type="integer" default_value="0" in_defaults="false"
+                <nml_option name="config_mynn_diags2d" type="integer" default_value="0" in_defaults="false"
+                     units="-"
+                     description="=control the allocation/output of 2d diagnostics used in the MYNN-EDMF scheme"
+                     possible_values="0:do not allocate/output,1:realtime diags,2:additional research diags"/>
+
+                <nml_option name="config_mynn_diags3d" type="integer" default_value="0" in_defaults="false"
                      units="-"
                      description="=control the allocation/output of variables used in the MF component of the MYNN-EDMF scheme"
                      possible_values="0:do not allocate/output,1:updrafts,2:downdrafts"/>
@@ -3563,43 +3592,43 @@
 
                 <var name="edmf_a" type="real" dimensions="nVertLevels nCells Time" units="unitless"
                      description="EDMF relative updraft area of moist updrafts in the MYNN PBL scheme"
-                     packages="bl_mynn_in;bl_mynnedmf_output_in"/>
+                     packages="bl_mynn_in;bl_mynn_diags3d_in"/>
 
                 <var name="edmf_w" type="real" dimensions="nVertLevels nCells Time" units="m s^{-1}"
                      description="EDMF vertical velocity of  moist updrafts in the MYNN PBL scheme"
-                     packages="bl_mynn_in;bl_mynnedmf_output_in"/>
+                     packages="bl_mynn_in;bl_mynn_diags3d_in"/>
 
                 <var name="edmf_qt" type="real" dimensions="nVertLevels nCells Time" units="kg kg^{-1}"
                      description="EDMF total water mixing ratio in moist updrafts in the MYNN PBL scheme"
-                     packages="bl_mynn_in;bl_mynnedmf_output_in"/>
+                     packages="bl_mynn_in;bl_mynn_diags3d_in"/>
 
                 <var name="edmf_qc" type="real" dimensions="nVertLevels nCells Time" units="kg kg^{-1}"
                      description="EDMF liquid water mixing ratio in moist updrafts in the MYNN PBL scheme"
-                     packages="bl_mynn_in;bl_mynnedmf_output_in"/>
+                     packages="bl_mynn_in;bl_mynn_diags3d_in"/>
 
                 <var name="edmf_thl" type="real" dimensions="nVertLevels nCells Time" units="K"
                      description="EDMF liquid-ice water potential temperature in moist updrafts in the MYNN PBL scheme"
-                     packages="bl_mynn_in;bl_mynnedmf_output_in"/>
+                     packages="bl_mynn_in;bl_mynn_diags3d_in"/>
 
                 <var name="edmf_ent" type="real" dimensions="nVertLevels nCells Time" units="m^{-1}"
                      description="EDMF entrainment rate in moist updrafts in the MYNN PBL scheme"
-                     packages="bl_mynn_in;bl_mynnedmf_output_in"/>
+                     packages="bl_mynn_in;bl_mynn_diags3d_in"/>
 
                 <var name="sub_thl" type="real" dimensions="nVertLevels nCells Time" units="K s^{-1}"
                      description="EDMF subsidence of liquid-ice potential temperature in the MYNN PBL scheme"
-                     packages="bl_mynn_in;bl_mynnedmf_output_in"/>
+                     packages="bl_mynn_in;bl_mynn_diags3d_in"/>
 
                 <var name="sub_qv" type="real" dimensions="nVertLevels nCells Time" units="kg kg^{-1} s^{-1}"
                      description="EDMF subsidence of water vapor mixing ratio in the MYNN PBL scheme"
-                     packages="bl_mynn_in;bl_mynnedmf_output_in"/>
+                     packages="bl_mynn_in;bl_mynn_diags3d_in"/>
 
                 <var name="det_thl" type="real" dimensions="nVertLevels nCells Time" units="K s^{-1}"
                      description="EDMF detrainment of liquid-ice potential temperature in the MYNN PBL scheme"
-                     packages="bl_mynn_in;bl_mynnedmf_output_in"/>
+                     packages="bl_mynn_in;bl_mynn_diags3d_in"/>
 
                 <var name="det_qv" type="real" dimensions="nVertLevels nCells Time" units="kg kg^{-1} s^{-1}"
                      description="EDMF detrainment of water vapor mixing ratio in the MYNN PBL scheme"
-                     packages="bl_mynn_in;bl_mynnedmf_output_in"/>
+                     packages="bl_mynn_in;bl_mynn_diags3d_in"/>
 
 		<var name="maxmf" type="real" dimensions="nCells Time" units="m s^{-1}"
                      description="Maximum mass flux in the each column"
@@ -3640,6 +3669,42 @@
 		<var name="ent_eff" type="real" dimensions="nCells Time" units=""
                      description="Entrainment efficiency"
                      packages="bl_mynnedmf_in"/>
+
+		<var name="lwp_bl" type="real" dimensions="nCells Time" units="g m-2"
+                     description="liquid water path including pbl sgs clouds"
+                     packages="bl_mynn_diags2d_in"/>
+
+		<var name="iwp_bl" type="real" dimensions="nCells Time" units="g m-2"
+                     description="ice water path including pbl sgs clouds"
+                     packages="bl_mynn_diags2d_in"/>
+
+		<var name="swp_bl" type="real" dimensions="nCells Time" units="g m-2"
+                     description="snow water path including pbl sgs clouds"
+                     packages="bl_mynn_diags2d_in"/>
+
+		<var name="wspd10" type="real" dimensions="nCells Time" units="m s-1"
+                     description="wind speed interpolated to 10 m"
+                     packages="bl_mynn_diags2dextra_in"/>
+
+		<var name="wspd80" type="real" dimensions="nCells Time" units="m s-1"
+                     description="wind speed interpolated to 80 m"
+                     packages="bl_mynn_diags2dextra_in"/>
+
+		<var name="wspd160" type="real" dimensions="nCells Time" units="m s-1"
+                     description="wind speed interpolated to 160 m"
+                     packages="bl_mynn_diags2dextra_in"/>
+
+		<var name="cldceil" type="real" dimensions="nCells Time" units="m"
+                     description="diagnosed cloud ceiling using pbl sgs clouds"
+                     packages="bl_mynn_diags2d_in"/>
+
+		<var name="maxcldfra" type="real" dimensions="nCells Time" units="fraction"
+                     description="max cloud fraction in the column"
+                     packages="bl_mynn_diags2dextra_in"/>
+
+		<var name="maxcldfra_pbl" type="real" dimensions="nCells Time" units="fraction"
+                     description="max cloud fraction between the surface and pblh + 1km"
+                     packages="bl_mynn_diags2dextra_in"/>
 
 		<!-- MYJ PBL SCHEME: -->
                 <var name="chlowq" type="real" dimensions="nCells Time" units=""
@@ -4951,6 +5016,9 @@
 
                 <var name="iswater_lu" type="integer" dimensions="" units="unitless" default_value="16"
                      description="Index category for water"/>
+
+                <var name="islake_lu" type="integer" dimensions="" units="unitless" default_value="-1"
+                     description="Index category for lakes (-1 if the land use dataset has no lake category)"/>
 
                 <var name="landmask" type="integer"  dimensions="nCells" units="unitless"
                      description="land-ocean mask (1=land ; 0=ocean)"/>
