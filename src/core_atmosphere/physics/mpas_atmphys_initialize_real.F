@@ -753,7 +753,7 @@ end subroutine init_soil_layers_properties
      DO iFGSoil = 1,nFGSoilLevels
        zhave(iFGSoil+1,iCell) = zs_fg(iFGSoil,iCell) / 100.0_RKIND
      ENDDO
-     zhave(nFGSoilLevels,iCell) = 300.0_RKIND / 100.0_RKIND
+     zhave(nFGSoilLevels+2,iCell) = 300.0_RKIND / 100.0_RKIND
 
      ruc1 : DO iSoil = 1 , nSoilLevels
          input1 : DO iFGSoil = 1 , nFGSoilLevels +2
@@ -772,7 +772,7 @@ end subroutine init_soil_layers_properties
 
      smtotr(iCell)=0.0_RKIND
      DO iSoil=1,nSoilLevels-1
-          smtotr(iCell)=smtotn(iCell) + smois(iSoil,iCell) *dzs(iSoil,iCell)
+          smtotr(iCell)=smtotr(iCell) + smois(iSoil,iCell) *dzs(iSoil,iCell)
      ENDDO
    ENDDO
    DO iCell = 1,nCellsSolve
