@@ -22,7 +22,7 @@
  use module_mp_kessler
  use module_mp_thompson
  use module_mp_tempo_cfgs,only: ty_tempo_cfgs
- use module_mp_tempo_driver,only: tempo_init,tempo_run,ty_tempo_driver_diags,tempo_aerosol_surface_emissions
+ use module_mp_tempo_driver,only: tempo_init,tempo_run,ty_tempo_driver_diags,tempo_aerosol_surface_emissions,tempo_diagnose_refl
  use module_mp_wsm6,only: wsm6
  use mp_wsm6,only: mp_wsm6_init,refl10cm_wsm6
  use module_mp_nssl_2mom
@@ -32,7 +32,8 @@
  public:: allocate_microphysics,   &
           deallocate_microphysics, &
           driver_microphysics,     &
-          init_microphysics
+          init_microphysics,       &
+          init_reflectivity_diagnostic
 
 
 !MPAS driver for parameterization of cloud microphysics processes.
@@ -1492,6 +1493,140 @@ end subroutine compute_accumulated_max_hail
  if(allocated(qvs1d)) deallocate(qvs1d)
 
  end subroutine compute_relhum
+
+!=================================================================================================================
+ subroutine init_reflectivity_diagnostic(configs,state,time_lev,diag_physics,diag,mesh)
+!=================================================================================================================
+!
+! Recompute refl10cm from the initial hydrometeor state before the first output.
+! TEMPO uses reflectivity_10cm, the same diagnostic tempo_run writes during integration.
+! Hydrometeor state is not modified.
+
+ type(mpas_pool_type),intent(in):: configs,state,mesh
+ integer,intent(in):: time_lev
+ type(mpas_pool_type),intent(inout):: diag_physics,diag
+
+ character(len=StrKIND),pointer:: microp_scheme
+ integer,pointer:: index_qv,index_qc,index_qr,index_qs,index_qg,index_nr,index_ng,index_volg
+ integer,pointer:: nVertLevels
+ real(kind=RKIND),dimension(:,:),pointer:: theta_m,exner,pressure_p,pressure_base
+ real(kind=RKIND),dimension(:,:),pointer:: refl10cm
+ real(kind=RKIND),dimension(:),pointer:: refl10cm_max
+ real(kind=RKIND),dimension(:,:,:),pointer:: scalars
+
+ integer:: i,k,errflg
+ character(len=StrKIND):: errmsg
+ real(kind=RKIND),allocatable:: th3(:,:,:),pii3(:,:,:),p3(:,:,:)
+ real(kind=RKIND),allocatable:: qv3(:,:,:),qc3(:,:,:),qr3(:,:,:),nr3(:,:,:),qs3(:,:,:),qg3(:,:,:)
+ real(kind=RKIND),allocatable:: ng3(:,:,:),qb3(:,:,:),dbz3(:,:,:)
+
+ call mpas_pool_get_config(configs,'config_microp_scheme',microp_scheme)
+ call mpas_pool_get_dimension(mesh,'nVertLevels',nVertLevels)
+ if (trim(microp_scheme) /= 'mp_tempo') return
+
+ call mpas_log_write('TEMPO t=0 reflectivity diagnostic, nVertLevels=$i', intArgs=(/nVertLevels/))
+
+ call mpas_pool_get_dimension(state,'index_qv',index_qv)
+ call mpas_pool_get_dimension(state,'index_qc',index_qc)
+ call mpas_pool_get_dimension(state,'index_qr',index_qr)
+ call mpas_pool_get_dimension(state,'index_qs',index_qs)
+ call mpas_pool_get_dimension(state,'index_qg',index_qg)
+ call mpas_pool_get_dimension(state,'index_nr',index_nr)
+
+ call mpas_pool_get_array(state,'theta_m',theta_m,time_lev)
+ call mpas_pool_get_array(state,'scalars',scalars,time_lev)
+ call mpas_pool_get_array(diag,'exner',exner)
+ call mpas_pool_get_array(diag,'pressure_base',pressure_base)
+ call mpas_pool_get_array(diag,'pressure_p',pressure_p)
+ call mpas_pool_get_array(diag_physics,'refl10cm',refl10cm)
+ call mpas_pool_get_array(diag_physics,'refl10cm_max',refl10cm_max)
+
+ allocate(th3(ims:ime,kms:kme,jms:jme))
+ allocate(pii3(ims:ime,kms:kme,jms:jme))
+ allocate(p3(ims:ime,kms:kme,jms:jme))
+ allocate(qv3(ims:ime,kms:kme,jms:jme))
+ allocate(qc3(ims:ime,kms:kme,jms:jme))
+ allocate(qr3(ims:ime,kms:kme,jms:jme))
+ allocate(nr3(ims:ime,kms:kme,jms:jme))
+ allocate(qs3(ims:ime,kms:kme,jms:jme))
+ allocate(qg3(ims:ime,kms:kme,jms:jme))
+ allocate(dbz3(ims:ime,kms:kme,jms:jme))
+ th3 = 0._RKIND
+ pii3 = 0._RKIND
+ p3 = 0._RKIND
+ qv3 = 0._RKIND
+ qc3 = 0._RKIND
+ qr3 = 0._RKIND
+ nr3 = 0._RKIND
+ qs3 = 0._RKIND
+ qg3 = 0._RKIND
+ dbz3 = 0._RKIND
+
+ do k = kts,kte
+ do i = its,ite
+    qv3(i,k,1) = scalars(index_qv,k,i)
+    if (index_qc > 0) qc3(i,k,1) = scalars(index_qc,k,i)
+    if (index_qr > 0) qr3(i,k,1) = scalars(index_qr,k,i)
+    if (index_nr > 0) nr3(i,k,1) = scalars(index_nr,k,i)
+    if (index_qs > 0) qs3(i,k,1) = scalars(index_qs,k,i)
+    if (index_qg > 0) qg3(i,k,1) = scalars(index_qg,k,i)
+    th3(i,k,1) = theta_m(k,i) / (1._RKIND + R_v/R_d * max(0._RKIND,qv3(i,k,1)))
+    pii3(i,k,1) = exner(k,i)
+    p3(i,k,1) = pressure_base(k,i) + pressure_p(k,i)
+ enddo
+ enddo
+
+ if (tempo_cfgs%hailaware_flag) then
+    call mpas_pool_get_dimension(state,'index_ng',index_ng)
+    call mpas_pool_get_dimension(state,'index_volg',index_volg)
+    allocate(ng3(ims:ime,kms:kme,jms:jme))
+    allocate(qb3(ims:ime,kms:kme,jms:jme))
+    ng3 = 0._RKIND
+    qb3 = 0._RKIND
+    if (index_ng > 0) then
+       do k = kts,kte
+       do i = its,ite
+          ng3(i,k,1) = scalars(index_ng,k,i)
+       enddo
+       enddo
+    endif
+    if (index_volg > 0) then
+       do k = kts,kte
+       do i = its,ite
+          qb3(i,k,1) = scalars(index_volg,k,i)
+       enddo
+       enddo
+    endif
+    call tempo_diagnose_refl(tempo_cfgs=tempo_cfgs, &
+         th = th3 , pii = pii3 , p  = p3  , qv = qv3 , qc = qc3 , &
+         qr = qr3 , nr  = nr3  , qs = qs3 , qg = qg3 , ng = ng3 , qb = qb3 , &
+         refl = dbz3 , is_first_step = .true. , &
+         ims = ims , ime = ime , jms = jms , jme = jme , kms = kms , kme = kme , &
+         its = its , ite = ite , jts = jts , jte = jte , kts = kts , kte = kte , &
+         errflg = errflg , errmsg = errmsg)
+ else
+    call tempo_diagnose_refl(tempo_cfgs=tempo_cfgs, &
+         th = th3 , pii = pii3 , p  = p3  , qv = qv3 , qc = qc3 , &
+         qr = qr3 , nr  = nr3  , qs = qs3 , qg = qg3 , &
+         refl = dbz3 , is_first_step = .true. , &
+         ims = ims , ime = ime , jms = jms , jme = jme , kms = kms , kme = kme , &
+         its = its , ite = ite , jts = jts , jte = jte , kts = kts , kte = kte , &
+         errflg = errflg , errmsg = errmsg)
+ endif
+ if (errflg /= 0) call physics_error_fatal('init_reflectivity_diagnostic: '//trim(errmsg))
+
+ do i = its,ite
+    do k = kts,kte
+       refl10cm(k,i) = dbz3(i,k,1)
+    enddo
+    if (associated(refl10cm_max)) refl10cm_max(i) = maxval(dbz3(i,kts:kte,1))
+ enddo
+
+ if (allocated(ng3)) deallocate(ng3)
+ if (allocated(qb3)) deallocate(qb3)
+ deallocate(th3,pii3,p3,qv3,qc3,qr3,nr3,qs3,qg3,dbz3)
+
+ end subroutine init_reflectivity_diagnostic
 
 !=================================================================================================================
  end module mpas_atmphys_driver_microphysics
