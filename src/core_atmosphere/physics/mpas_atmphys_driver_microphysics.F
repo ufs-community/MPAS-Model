@@ -1514,7 +1514,8 @@ end subroutine compute_accumulated_max_hail
  real(kind=RKIND),dimension(:),pointer:: refl10cm_max
  real(kind=RKIND),dimension(:,:,:),pointer:: scalars
 
- integer:: i,k
+ integer:: i,k,errflg
+ character(len=StrKIND):: errmsg
  real(kind=RKIND),allocatable:: th3(:,:,:),pii3(:,:,:),p3(:,:,:)
  real(kind=RKIND),allocatable:: qv3(:,:,:),qc3(:,:,:),qr3(:,:,:),nr3(:,:,:),qs3(:,:,:),qg3(:,:,:)
  real(kind=RKIND),allocatable:: ng3(:,:,:),qb3(:,:,:),dbz3(:,:,:)
@@ -1540,25 +1541,30 @@ end subroutine compute_accumulated_max_hail
  call mpas_pool_get_array(diag_physics,'refl10cm',refl10cm)
  call mpas_pool_get_array(diag_physics,'refl10cm_max',refl10cm_max)
 
- allocate(th3(its:ite,kts:kte,jts:jte))
- allocate(pii3(its:ite,kts:kte,jts:jte))
- allocate(p3(its:ite,kts:kte,jts:jte))
- allocate(qv3(its:ite,kts:kte,jts:jte))
- allocate(qc3(its:ite,kts:kte,jts:jte))
- allocate(qr3(its:ite,kts:kte,jts:jte))
- allocate(nr3(its:ite,kts:kte,jts:jte))
- allocate(qs3(its:ite,kts:kte,jts:jte))
- allocate(qg3(its:ite,kts:kte,jts:jte))
- allocate(dbz3(its:ite,kts:kte,jts:jte))
+ allocate(th3(ims:ime,kms:kme,jms:jme))
+ allocate(pii3(ims:ime,kms:kme,jms:jme))
+ allocate(p3(ims:ime,kms:kme,jms:jme))
+ allocate(qv3(ims:ime,kms:kme,jms:jme))
+ allocate(qc3(ims:ime,kms:kme,jms:jme))
+ allocate(qr3(ims:ime,kms:kme,jms:jme))
+ allocate(nr3(ims:ime,kms:kme,jms:jme))
+ allocate(qs3(ims:ime,kms:kme,jms:jme))
+ allocate(qg3(ims:ime,kms:kme,jms:jme))
+ allocate(dbz3(ims:ime,kms:kme,jms:jme))
+ th3 = 0._RKIND
+ pii3 = 0._RKIND
+ p3 = 0._RKIND
+ qv3 = 0._RKIND
+ qc3 = 0._RKIND
+ qr3 = 0._RKIND
+ nr3 = 0._RKIND
+ qs3 = 0._RKIND
+ qg3 = 0._RKIND
+ dbz3 = 0._RKIND
 
  do k = kts,kte
  do i = its,ite
     qv3(i,k,1) = scalars(index_qv,k,i)
-    qc3(i,k,1) = 0._RKIND
-    qr3(i,k,1) = 0._RKIND
-    nr3(i,k,1) = 0._RKIND
-    qs3(i,k,1) = 0._RKIND
-    qg3(i,k,1) = 0._RKIND
     if (index_qc > 0) qc3(i,k,1) = scalars(index_qc,k,i)
     if (index_qr > 0) qr3(i,k,1) = scalars(index_qr,k,i)
     if (index_nr > 0) nr3(i,k,1) = scalars(index_nr,k,i)
@@ -1573,8 +1579,8 @@ end subroutine compute_accumulated_max_hail
  if (tempo_cfgs%hailaware_flag) then
     call mpas_pool_get_dimension(state,'index_ng',index_ng)
     call mpas_pool_get_dimension(state,'index_volg',index_volg)
-    allocate(ng3(its:ite,kts:kte,jts:jte))
-    allocate(qb3(its:ite,kts:kte,jts:jte))
+    allocate(ng3(ims:ime,kms:kme,jms:jme))
+    allocate(qb3(ims:ime,kms:kme,jms:jme))
     ng3 = 0._RKIND
     qb3 = 0._RKIND
     if (index_ng > 0) then
@@ -1591,13 +1597,23 @@ end subroutine compute_accumulated_max_hail
        enddo
        enddo
     endif
-    call tempo_diagnose_refl(tempo_cfgs, th3, pii3, p3, qv3, qc3, qr3, nr3, qs3, qg3, dbz3, &
-         ng=ng3, qb=qb3, is_first_step=.true., &
-         its=its, ite=ite, jts=jts, jte=jte, kts=kts, kte=kte)
+    call tempo_diagnose_refl(tempo_cfgs=tempo_cfgs, &
+         th = th3 , pii = pii3 , p  = p3  , qv = qv3 , qc = qc3 , &
+         qr = qr3 , nr  = nr3  , qs = qs3 , qg = qg3 , ng = ng3 , qb = qb3 , &
+         refl = dbz3 , is_first_step = .true. , &
+         ims = ims , ime = ime , jms = jms , jme = jme , kms = kms , kme = kme , &
+         its = its , ite = ite , jts = jts , jte = jte , kts = kts , kte = kte , &
+         errflg = errflg , errmsg = errmsg)
  else
-    call tempo_diagnose_refl(tempo_cfgs, th3, pii3, p3, qv3, qc3, qr3, nr3, qs3, qg3, dbz3, &
-         is_first_step=.true., its=its, ite=ite, jts=jts, jte=jte, kts=kts, kte=kte)
+    call tempo_diagnose_refl(tempo_cfgs=tempo_cfgs, &
+         th = th3 , pii = pii3 , p  = p3  , qv = qv3 , qc = qc3 , &
+         qr = qr3 , nr  = nr3  , qs = qs3 , qg = qg3 , &
+         refl = dbz3 , is_first_step = .true. , &
+         ims = ims , ime = ime , jms = jms , jme = jme , kms = kms , kme = kme , &
+         its = its , ite = ite , jts = jts , jte = jte , kts = kts , kte = kte , &
+         errflg = errflg , errmsg = errmsg)
  endif
+ if (errflg /= 0) call physics_error_fatal('init_reflectivity_diagnostic: '//trim(errmsg))
 
  do i = its,ite
     do k = kts,kte
