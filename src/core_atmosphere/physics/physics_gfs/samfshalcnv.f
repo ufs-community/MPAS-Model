@@ -59,7 +59,7 @@
       ten_q, dot,ncloud,hpbl,ud_mf,dt_mf,cnvw,cnvc,                &
       clam,c0s,c1,evef,pgcon,asolfac,hwrf_samfshal,                & 
       sigmain,sigmaout,omegain,omegaout,betadcu,betamcu,betascu,   &
-      cat_adj_shal,errmsg,errflg)
+      cat_adj_shal,sas_scale_aware,errmsg,errflg)
 !
       use gfs_tke_edmf_machine , only : kind_phys
       use funcphys , only : fpvs
@@ -67,6 +67,7 @@
       implicit none
 !
       integer, intent(in)  :: im, km, nn, itc, ntc, ntk, ntr, ncloud
+      integer, intent(in)  :: sas_scale_aware
       integer, intent(in)  :: islimsk(:)
       real(kind=kind_phys), intent(in) :: cliq, cp, cvap,               &
       eps, epsm1, fv, grav, hvap, rd, rv, t0c, betascu, betadcu,     &
@@ -207,6 +208,8 @@
       parameter(tkcrt=2.,cmxfac=10.)
 !      parameter(bet1=1.875,cd1=.506,f1=2.0,gam1=.5)
       parameter(betaw=.03,dxcrtc0=9.e3)
+!  Scale-awareness experiment: 0=none, 1=deep only, 2=shallow only,
+!  3=original both, 4=both with 9-km mass-flux threshold.
       parameter(h1=0.33333333)
 !  local variables and arrays
       real(kind=kind_phys) pfld(im,km),    to(im,km),     qo(im,km), &
@@ -299,6 +302,7 @@
          dxcrt=15.e3
          dxcrtas=500.e3
       endif
+      if (sas_scale_aware == 4) dxcrt=6.e3
 
 !-----------------------------------------------------------------------
       if (.not.hwrf_samfshal) then
@@ -2111,6 +2115,10 @@
              endif
              scaldfunc(i) = max(min(scaldfunc(i), 1.0), 0.)
           else
+            scaldfunc(i) = 1.0
+          endif
+!  Isolate deep and shallow SAS mass-flux scale-awareness.
+          if (sas_scale_aware == 0 .or. sas_scale_aware == 1) then
             scaldfunc(i) = 1.0
           endif
           xmb(i) = xmb(i) * scaldfunc(i)

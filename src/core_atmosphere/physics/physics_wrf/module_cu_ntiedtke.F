@@ -25,6 +25,7 @@
                 ,dz8w,pcps,p8w,xland,cu_act_flag,dx      &
                 ,f_qc,f_qi                               &
                 ,grav,xlf,xls,xlv,rd,rv,cp               &
+                ,ntiedtke_scale_aware                    &
                 ,rthcuten,rqvcuten,rqccuten,rqicuten     &
                 ,rucuten,rvcuten                         &
                 ,ids,ide,jds,jde,kds,kde                 &
@@ -92,6 +93,8 @@
                       its,ite,jts,jte,kts,kte
 
  integer,intent(in):: itimestep,stepcu
+
+ integer,intent(in):: ntiedtke_scale_aware
 
  real(kind=kind_phys),intent(in):: cp,grav,rd,rv,xlf,xls,xlv
 
@@ -223,6 +226,7 @@
                      poz  = ghtl   , pzz  = ghti   , pomg   = omg     , pap    = prsl    , &
                      paph = prsi   , evap = qfx_hv , hfx    = hfx_hv  , zprecc = rn      , &
                      lndj = slimsk , lq   = im     , km     = kx      , km1    = kx1     , &
+                     ntiedtke_scale_aware=ntiedtke_scale_aware ,                           &  
                      dt   = delt   , dx   = dx_hv  , errmsg = errmsg  , errflg = errflg    &
                         )
 
