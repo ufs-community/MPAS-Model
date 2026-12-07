@@ -47,7 +47,7 @@ contains
         hpbl, hfx, qfx, xland,                                                  &
         tkeh_in, maxmf_in, do_mynnedmf_in,                                      &
         rthcuten, rqvcuten, rqccuten, rqicuten, rucuten, rvcuten,               &
-        raincv, pratec, cubot, cutop, sas_scale_aware, ierr, errmsg)
+        raincv, pratec, cubot, cutop, sas_scale_aware, sas_dxcrt, ierr, errmsg)
 
       use samfdeepcnv, only: samfdeepcnv_run
       use samfshalcnv, only: samfshalcnv_run
@@ -56,6 +56,7 @@ contains
 
       integer, intent(in) :: im, km
       integer, intent(in) :: sas_scale_aware
+      real(kind=RKIND), intent(in) :: sas_dxcrt
       real(kind=RKIND), intent(in) :: dt
 
       real(kind=RKIND), intent(in) :: pres_mid(im,km)      ! Pa, MPAS layer pressure
@@ -462,7 +463,7 @@ contains
            rainevap, sigmain, sigmaout, omegain, omegaout,                    &
            betadcu, betamcu, betascu, maxMF,                                  &
            do_mynnedmf, sigmab_coldstart, cat_adj_deep,                      &
-           sas_scale_aware,                                                  &
+           sas_scale_aware,sas_dxcrt,                                        &
            emsg_deep, errflg_deep)
 
       if (errflg_deep /= 0) then
@@ -499,7 +500,7 @@ contains
            asolfac, hwrf_samfshal,                                           &
            sigmain, sigmaout, omegain, omegaout,                             &
            betadcu, betamcu, betascu, cat_adj_shal,                          &
-           sas_scale_aware,                                                  &
+           sas_scale_aware,sas_dxcrt,                                        &
            emsg_shal, errflg_shal)
 
       if (errflg_shal /= 0) then

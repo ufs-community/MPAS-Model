@@ -86,7 +86,7 @@
       do_ca, ca_closure, ca_entr, ca_trigger, nthresh,ca_deep,      &
       rainevap,sigmain,sigmaout,omegain,omegaout,betadcu,betamcu,   &
       betascu,maxMF,do_mynnedmf,sigmab_coldstart,cat_adj_deep,      &
-      sas_scale_aware,                                              &
+      sas_scale_aware,sas_dxcrt,                                    &
       errmsg,errflg)
 
 !
@@ -98,6 +98,7 @@
       integer, intent(in)  :: im, km, nn, itc, ntc, ntk, ntr, ncloud
       integer, intent(in)  :: sas_scale_aware
       integer, intent(in)  :: islimsk(:)
+      real(kind=kind_phys), intent(in) :: sas_dxcrt
       real(kind=kind_phys), intent(in) :: cliq, cp, cvap, eps, epsm1,   &
       fv, grav, hvap, rd, rv, t0c
       real(kind=kind_phys), intent(in) ::  delt, cscale
@@ -2581,7 +2582,7 @@
          dxcrtas=8.e3
          dxcrtuf=15.e3
       endif
-      if (sas_scale_aware == 4) dxcrtuf=6.e3
+      if (sas_scale_aware == 4) dxcrtuf=sas_dxcrt
 
 
       do i = 1, im

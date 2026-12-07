@@ -59,7 +59,7 @@
       ten_q, dot,ncloud,hpbl,ud_mf,dt_mf,cnvw,cnvc,                &
       clam,c0s,c1,evef,pgcon,asolfac,hwrf_samfshal,                & 
       sigmain,sigmaout,omegain,omegaout,betadcu,betamcu,betascu,   &
-      cat_adj_shal,sas_scale_aware,errmsg,errflg)
+      cat_adj_shal,sas_scale_aware,sas_dxcrt,errmsg,errflg)
 !
       use gfs_tke_edmf_machine , only : kind_phys
       use funcphys , only : fpvs
@@ -69,6 +69,7 @@
       integer, intent(in)  :: im, km, nn, itc, ntc, ntk, ntr, ncloud
       integer, intent(in)  :: sas_scale_aware
       integer, intent(in)  :: islimsk(:)
+      real(kind=kind_phys), intent(in) :: sas_dxcrt
       real(kind=kind_phys), intent(in) :: cliq, cp, cvap,               &
       eps, epsm1, fv, grav, hvap, rd, rv, t0c, betascu, betadcu,     &
       betamcu
@@ -302,7 +303,7 @@
          dxcrt=15.e3
          dxcrtas=500.e3
       endif
-      if (sas_scale_aware == 4) dxcrt=6.e3
+      if (sas_scale_aware == 4) dxcrt=sas_dxcrt
 
 !-----------------------------------------------------------------------
       if (.not.hwrf_samfshal) then

@@ -634,6 +634,7 @@ integer, dimension(:,:), pointer :: cellsOnCell_gfs
  logical,pointer:: config_do_restart
  integer,pointer:: gfconv_closure_deep,gfconv_closure_shallow,config_gfl_sub3d,nCellsSolve
  integer,pointer:: ntiedtke_scale_aware, sas_scale_aware
+ real(kind=RKIND),pointer:: ntiedtke_dxref,sas_dxcrt 
  character(len=StrKIND),pointer:: convection_scheme
  character(len=StrKIND),pointer:: pbl_scheme
  real(kind=RKIND),pointer:: len_disp
@@ -671,6 +672,8 @@ integer, dimension(:,:), pointer :: cellsOnCell_gfs
  call mpas_pool_get_config(configs,'config_gfs_sequential_physics',config_gfs_sequential_physics)
  call mpas_pool_get_config(configs,'config_ntiedtke_scale_aware',ntiedtke_scale_aware)
  call mpas_pool_get_config(configs,'config_sas_scale_aware',sas_scale_aware)
+ call mpas_pool_get_config(configs,'config_ntiedtke_dxref',ntiedtke_dxref)
+ call mpas_pool_get_config(configs,'config_sas_dxcrt',sas_dxcrt)
 !call mpas_pool_get_array(mesh, 'bdyMaskCell', bdyMaskCell)
 !call mpas_pool_get_array(mesh, 'specZoneMaskCell',specZoneMaskCell )
 
@@ -990,7 +993,7 @@ integer, dimension(:,:), pointer :: cellsOnCell_gfs
             pratec   = pratec_p(its:ite,j),                                 &
             cubot    = cubot_p(its:ite,j),                                  &
             cutop    = cutop_p(its:ite,j),                                  &
-            sas_scale_aware = sas_scale_aware,                       &
+            sas_scale_aware = sas_scale_aware,sas_dxcrt=sas_dxcrt,          &
             ierr     = errflg, errmsg = errmsg )
 
          if (allocated(u_gfs_sas))     deallocate(u_gfs_sas)
@@ -1061,7 +1064,7 @@ integer, dimension(:,:), pointer :: cellsOnCell_gfs
              xls      = xls        , xlv         = xlv         ,                     &
              rd       = R_d        , rv          = R_v         ,                     &
              cp       = cp         ,                                                 &
-             ntiedtke_scale_aware = ntiedtke_scale_aware,                            &
+             ntiedtke_scale_aware = ntiedtke_scale_aware,ntiedtke_dxref=ntiedtke_dxref, &
              errmsg   = errmsg     , errflg      = errflg      ,                     &
              ids = ids , ide = ide , jds = jds , jde = jde , kds = kds , kde = kde , &
              ims = ims , ime = ime , jms = jms , jme = jme , kms = kds , kme = kme , &
