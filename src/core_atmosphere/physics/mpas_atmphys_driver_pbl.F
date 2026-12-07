@@ -198,7 +198,7 @@
        !allocation of additional arrays:
        if(.not.allocated(pattern_spp_pbl)) allocate(pattern_spp_pbl(ims:ime,kms:kme,jms:jme))
        
-    case("bl_mynnedmf")       !GSL version
+    case("bl_mynnedmf") !GSL version
        call mpas_pool_get_config(configs,'config_mynn_diags2d',config_mynn_diags2d)
        call mpas_pool_get_config(configs,'config_mynn_diags3d',config_mynn_diags3d)
        if(.not.allocated(dx_p)          ) allocate(dx_p(ims:ime,jms:jme)                )
@@ -256,6 +256,7 @@
          if(.not.allocated(detthl_p)      ) allocate(detthl_p(ims:ime,kms:kme,jms:jme)    )
          if(.not.allocated(detqv_p)       ) allocate(detqv_p(ims:ime,kms:kme,jms:jme)     )
        endif
+
        !additional tendencies:
        if(.not.allocated(rqsblten_p)    ) allocate(rqsblten_p(ims:ime,kms:kme,jms:jme)  )
        if(.not.allocated(rncblten_p)    ) allocate(rncblten_p(ims:ime,kms:kme,jms:jme)  )
@@ -301,7 +302,7 @@
 !local pointers:
  character(len=StrKIND),pointer:: pbl_scheme
  integer,pointer:: config_mynn_diags2d,config_mynn_diags3d
-      
+
 !-----------------------------------------------------------------------------------------------------------------
 
  call mpas_pool_get_config(configs,'config_pbl_scheme',pbl_scheme)
@@ -407,7 +408,7 @@
        
     case("bl_mynnedmf")
        call mpas_pool_get_config(configs,'config_mynn_diags2d',config_mynn_diags2d)
-       call mpas_pool_get_config(configs,'config_mynn_diags3d',config_mynn_diags3d) 
+       call mpas_pool_get_config(configs,'config_mynn_diags3d',config_mynn_diags3d)
        if(allocated(dx_p)            ) deallocate(dx_p            )
        if(allocated(ch_p)            ) deallocate(ch_p            )
        if(allocated(qsfc_p)          ) deallocate(qsfc_p          )
@@ -463,6 +464,7 @@
          if(allocated(detthl_p)    ) deallocate(detthl_p    )
          if(allocated(detqv_p)     ) deallocate(detqv_p     )
        endif
+
        !additional tendencies:
        if(allocated(rqsblten_p)  ) deallocate(rqsblten_p  )
        if(allocated(rncblten_p)  ) deallocate(rncblten_p  )
@@ -532,7 +534,9 @@
  integer,pointer:: config_mynn_tkebudget,config_mynn_diags2d,config_mynn_diags3d
  real(kind=RKIND),dimension(:),pointer  :: meshDensity
  real(kind=RKIND),dimension(:),pointer  :: ch,qsfc,rmol,skintemp
- real(kind=RKIND),dimension(:,:),pointer:: cov,qke,qsq,tsq,sh3d,sm3d,tke_pbl,qke_adv,el_pbl
+ real(kind=RKIND),dimension(:,:),pointer:: cov,qke,qsq,tsq,sh3d,sm3d,tke_pbl,el_pbl
+ logical,pointer:: config_mynn_tkeadvect
+ integer,pointer:: index_qke_adv
  real(kind=RKIND),dimension(:,:),pointer:: cldfrac_bl,qc_bl,qi_bl
  real(kind=RKIND),dimension(:,:),pointer:: edmf_a,edmf_ent,edmf_qc,edmf_qt,edmf_thl,edmf_w
  real(kind=RKIND),dimension(:,:),pointer:: sub_thl,sub_qv,det_thl,det_qv
@@ -719,8 +723,14 @@
        call mpas_pool_get_array(diag_physics,'rmol'      ,rmol      )
        call mpas_pool_get_array(diag_physics,'el_pbl'    ,el_pbl    )
        call mpas_pool_get_array(diag_physics,'cov'       ,cov       )
-       call mpas_pool_get_array(diag_physics,'qke'       ,qke       )
-       call mpas_pool_get_array(diag_physics,'qke_adv'   ,qke_adv   )
+       call mpas_pool_get_config(configs,'config_mynn_tkeadvect',config_mynn_tkeadvect)
+       if(config_mynn_tkeadvect) then
+          call mpas_pool_get_array(state,'scalars',scalars,1)
+          call mpas_pool_get_dimension(state,'index_qke_adv',index_qke_adv)
+          qke => scalars(index_qke_adv,:,:)
+       else
+          call mpas_pool_get_array(diag_physics,'qke'       ,qke       )
+       endif
        call mpas_pool_get_array(diag_physics,'qsq'       ,qsq       )
        call mpas_pool_get_array(diag_physics,'tsq'       ,tsq       )
        call mpas_pool_get_array(diag_physics,'tke_pbl'   ,tke_pbl   )
@@ -759,7 +769,7 @@
           qsq_p(i,k,j)      = qsq(k,i)
           tsq_p(i,k,j)      = tsq(k,i)
           tkepbl_p(i,k,j)   = tke_pbl(k,i)
-          qkeadv_p(i,k,j)   = qke_adv(k,i)
+          qkeadv_p(i,k,j)   = qke(k,i)
           sh3d_p(i,k,j)     = sh3d(k,i)
           sm3d_p(i,k,j)     = sm3d(k,i)
           cldfrabl_p(i,k,j) = cldfrac_bl(k,i)
@@ -810,8 +820,14 @@
        call mpas_pool_get_array(diag_physics,'qsfc'      ,qsfc      )
        call mpas_pool_get_array(diag_physics,'el_pbl'    ,el_pbl    )
        call mpas_pool_get_array(diag_physics,'cov'       ,cov       )
-       call mpas_pool_get_array(diag_physics,'qke'       ,qke       )
-       call mpas_pool_get_array(diag_physics,'qke_adv'   ,qke_adv   )
+       call mpas_pool_get_config(configs,'config_mynn_tkeadvect',config_mynn_tkeadvect)
+       if(config_mynn_tkeadvect) then
+          call mpas_pool_get_array(state,'scalars',scalars,1)
+          call mpas_pool_get_dimension(state,'index_qke_adv',index_qke_adv)
+          qke => scalars(index_qke_adv,:,:)
+       else
+          call mpas_pool_get_array(diag_physics,'qke'       ,qke       )
+       endif
        call mpas_pool_get_array(diag_physics,'qsq'       ,qsq       )
        call mpas_pool_get_array(diag_physics,'tsq'       ,tsq       )
        call mpas_pool_get_array(diag_physics,'sh3d'      ,sh3d      )
@@ -849,7 +865,7 @@
           qke_p(i,k,j)      = qke(k,i)
           qsq_p(i,k,j)      = qsq(k,i)
           tsq_p(i,k,j)      = tsq(k,i)
-          qkeadv_p(i,k,j)   = qke_adv(k,i)
+          qkeadv_p(i,k,j)   = qke(k,i)
           sh3d_p(i,k,j)     = sh3d(k,i)
           sm3d_p(i,k,j)     = sm3d(k,i)
           cldfrabl_p(i,k,j) = cldfrac_bl(k,i)
@@ -1044,8 +1060,10 @@
  real(kind=RKIND),dimension(:),pointer  :: maxmf_dd,maxwidth_dd,maxtkeprod_dd,cldtop_cooling,ent_eff
  real(kind=RKIND),dimension(:),pointer  :: lwp_bl,iwp_bl,swp_bl,cldceil
  real(kind=RKIND),dimension(:),pointer  :: wspd10,wspd80,wspd160,maxcldfra,maxcldfra_pbl
- real(kind=RKIND),dimension(:,:),pointer:: cov,qke,qsq,tsq,sh3d,sm3d,tke_pbl,qke_adv,el_pbl,dqke,qbuoy, &
+ real(kind=RKIND),dimension(:,:),pointer:: cov,qke,qsq,tsq,sh3d,sm3d,tke_pbl,el_pbl,dqke,qbuoy, &
                                            qdiss,qshear,qwt
+ logical,pointer:: config_mynn_tkeadvect
+ integer,pointer:: index_qke_adv
  real(kind=RKIND),dimension(:,:),pointer:: cldfrac_bl,qc_bl,qi_bl
  real(kind=RKIND),dimension(:,:),pointer:: edmf_a,edmf_ent,edmf_qc,edmf_qt,edmf_thl,edmf_w
  real(kind=RKIND),dimension(:,:),pointer:: sub_thl,sub_qv,det_thl,det_qv
@@ -1139,8 +1157,14 @@
     case("bl_mynn")
        call mpas_pool_get_array(diag_physics,'el_pbl'    ,el_pbl    )
        call mpas_pool_get_array(diag_physics,'cov'       ,cov       )
-       call mpas_pool_get_array(diag_physics,'qke'       ,qke       )
-       call mpas_pool_get_array(diag_physics,'qke_adv'   ,qke_adv   )
+       call mpas_pool_get_config(configs,'config_mynn_tkeadvect',config_mynn_tkeadvect)
+       if(config_mynn_tkeadvect) then
+          call mpas_pool_get_array(state,'scalars',scalars,1)
+          call mpas_pool_get_dimension(state,'index_qke_adv',index_qke_adv)
+          qke => scalars(index_qke_adv,:,:)
+       else
+          call mpas_pool_get_array(diag_physics,'qke'       ,qke       )
+       endif
        call mpas_pool_get_array(diag_physics,'qsq'       ,qsq       )
        call mpas_pool_get_array(diag_physics,'tsq'       ,tsq       )
        call mpas_pool_get_array(diag_physics,'tke_pbl'   ,tke_pbl   )
@@ -1178,7 +1202,6 @@
           sh3d(k,i)       = sh3d_p(i,k,j)
           sm3d(k,i)       = sm3d_p(i,k,j)
           tke_pbl(k,i)    = tkepbl_p(i,k,j)
-          qke_adv(k,i)    = qkeadv_p(i,k,j)
           cldfrac_bl(k,i) = cldfrabl_p(i,k,j)
           qc_bl(k,i)      = qcbl_p(i,k,j)
           qi_bl(k,i)      = qibl_p(i,k,j)
@@ -1244,8 +1267,14 @@
        call mpas_pool_get_array(diag_physics,'ent_eff'       ,ent_eff       )
        call mpas_pool_get_array(diag_physics,'el_pbl'        ,el_pbl        )
        call mpas_pool_get_array(diag_physics,'cov'           ,cov           )
-       call mpas_pool_get_array(diag_physics,'qke'           ,qke           )
-       call mpas_pool_get_array(diag_physics,'qke_adv'       ,qke_adv       )
+       call mpas_pool_get_config(configs,'config_mynn_tkeadvect',config_mynn_tkeadvect)
+       if(config_mynn_tkeadvect) then
+          call mpas_pool_get_array(state,'scalars',scalars,1)
+          call mpas_pool_get_dimension(state,'index_qke_adv',index_qke_adv)
+          qke => scalars(index_qke_adv,:,:)
+       else
+          call mpas_pool_get_array(diag_physics,'qke'           ,qke           )
+       endif
        call mpas_pool_get_array(diag_physics,'qsq'           ,qsq           )
        call mpas_pool_get_array(diag_physics,'tsq'           ,tsq           )
        call mpas_pool_get_array(diag_physics,'sh3d'          ,sh3d          )
@@ -1312,7 +1341,6 @@
           tsq(k,i)        = tsq_p(i,k,j)
           sh3d(k,i)       = sh3d_p(i,k,j)
           sm3d(k,i)       = sm3d_p(i,k,j)
-          qke_adv(k,i)    = qkeadv_p(i,k,j)
           cldfrac_bl(k,i) = cldfrabl_p(i,k,j)
           qc_bl(k,i)      = qcbl_p(i,k,j)
           qi_bl(k,i)      = qibl_p(i,k,j)
