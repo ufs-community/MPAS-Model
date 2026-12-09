@@ -86,6 +86,7 @@
       do_ca, ca_closure, ca_entr, ca_trigger, nthresh,ca_deep,      &
       rainevap,sigmain,sigmaout,omegain,omegaout,betadcu,betamcu,   &
       betascu,maxMF,do_mynnedmf,sigmab_coldstart,cat_adj_deep,      &
+      sas_scale_aware,sas_dxcrt,                                    &
       errmsg,errflg)
 
 !
@@ -95,7 +96,9 @@
       implicit none
 !
       integer, intent(in)  :: im, km, nn, itc, ntc, ntk, ntr, ncloud
+      integer, intent(in)  :: sas_scale_aware
       integer, intent(in)  :: islimsk(:)
+      real(kind=kind_phys), intent(in) :: sas_dxcrt
       real(kind=kind_phys), intent(in) :: cliq, cp, cvap, eps, epsm1,   &
       fv, grav, hvap, rd, rv, t0c
       real(kind=kind_phys), intent(in) ::  delt, cscale
@@ -228,6 +231,8 @@
 !     parameter(c0s=.002,c1=.002,d0=.01)
 !     parameter(d0=.01)
       parameter(d0=.001)
+!  Scale-awareness experiment: 0=none, 1=deep only, 2=shallow only,
+!  3=original both, 4=both with 9-km mass-flux threshold.
 !     parameter(c0l=c0s*asolfac)
 !
 ! asolfac: aerosol-aware parameter based on Lim (2011)
@@ -2577,6 +2582,7 @@
          dxcrtas=8.e3
          dxcrtuf=15.e3
       endif
+      if (sas_scale_aware == 4) dxcrtuf=sas_dxcrt
 
 
       do i = 1, im
@@ -3104,6 +3110,10 @@
              endif
             scaldfunc(i) = max(min(scaldfunc(i), 1.0), 0.)
           else
+            scaldfunc(i) = 1.0
+          endif
+!  Isolate deep and shallow SAS mass-flux scale-awareness.
+          if (sas_scale_aware == 0 .or. sas_scale_aware == 2) then
             scaldfunc(i) = 1.0
           endif
           xmb(i) = xmb(i) * scaldfunc(i)
