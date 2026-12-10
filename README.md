@@ -1,4 +1,4 @@
-MPAS-v8.4.2-2.7
+MPAS-v8.4.2-2.8
 ====
 
 The Model for Prediction Across Scales (MPAS) is a collaborative project for
