@@ -1,20 +1,20 @@
 help([[
-This module loads libraries for MPAS-Model
+This module loads libraries for MPAS-Model on Ursa using spack-stack 2.1.1
 ]])
 
---whatis([===[Loads libraries for MPAS-Model ]===])
-prepend_path("MODULEPATH", "/contrib/spack-stack/spack-stack-1.9.3/envs/ue-oneapi-2024.2.1/install/modulefiles/Core")
+--whatis([===[Loads libraries for MPAS-Model on Ursa using spack-stack 2.1.1 ]===])
+prepend_path("MODULEPATH", "/contrib/spack-stack/spack-stack-2.1.1/envs/ue-oneapi-2025.3.1/modules/Core")
 
-load("stack-oneapi/2024.2.1")
-load("stack-intel-oneapi-mpi/2021.13")
-load("intel-oneapi-mkl/2024.2.1")
-load("cmake/3.27.9")
+load("stack-intel-oneapi-compilers/2025.3.1")
+load("stack-intel-oneapi-mpi/2021.17")
+load("intel-oneapi-mkl/2025.3")
+load("cmake/3.31.8")
 load("parallel-netcdf/1.12.3")
 load("parallelio/2.6.2")
 
-setenv("CMAKE_C_COMPILER", "mpiicc")
-setenv("CMAKE_CXX_COMPILER", "mpiicpc")
-setenv("CMAKE_Fortran_COMPILER", "mpiifort")
+setenv("CMAKE_C_COMPILER", "mpiicx")
+setenv("CMAKE_CXX_COMPILER", "mpiicpx")
+setenv("CMAKE_Fortran_COMPILER", "mpiifx")
 
 if mode() == "load" then
   setenv("PNETCDF", os.getenv("parallel_netcdf_ROOT"))
