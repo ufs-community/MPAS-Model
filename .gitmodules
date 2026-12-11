@@ -9,13 +9,15 @@
 	url = https://github.com/NCAR/MYNN-EDMF
 [submodule "src/core_atmosphere/physics/physics_noaa/RUCLSM"]
 	path = src/core_atmosphere/physics/physics_noaa/RUCLSM
-	url = https://github.com/NOAA-GSL/RUCLSM.git
+	url = https://github.com/MichaelLueken/RUCLSM
+	branch = bf/GEN_F90_CPP
 [submodule "src/core_atmosphere/physics/physics_noaa/GFL"]
 	path = src/core_atmosphere/physics/physics_noaa/GFL
 	url = https://github.com/NOAA-GSL/GFL.git
 [submodule "src/core_atmosphere/physics/physics_noaa/SMOKE"]
 	path = src/core_atmosphere/physics/physics_noaa/SMOKE
-	url = https://github.com/NOAA-GSL/SMOKE.git
+	url = https://github.com/MichaelLueken/SMOKE
+	branch = bf/tab_delimited_Makefile
 [submodule "src/core_atmosphere/physics/physics_noaa/MYNN-SFC"]
 	path = src/core_atmosphere/physics/physics_noaa/MYNN-SFC
 	url = https://github.com/NCAR/MYNN-SFC.git
