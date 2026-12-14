@@ -1,8 +1,8 @@
 help([[
-This module loads libraries for MPAS-Model on Hercules with spack-stack 2.1.1
+This module loads libraries for MPAS-Model on Hercules/Orion with spack-stack 2.1.1
 ]])
 
-whatis([===[Loads libraries for MPAS-Model on Hercules with spack-stack 2.1.1 ]===])
+whatis([===[Loads libraries for MPAS-Model on Hercules/Orion with spack-stack 2.1.1 ]===])
 prepend_path("MODULEPATH", "/apps/contrib/spack-stack/spack-stack-2.1.1/envs/ue-oneapi-2025.3.1/modules/Core")
 prepend_path("MODULEPATH", "/apps/contrib/spack-stack/modulefiles")
 
