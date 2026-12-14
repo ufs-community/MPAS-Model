@@ -515,10 +515,10 @@ intel-llvm-mpi:   # BUILDTARGET Intel LLVM compiler suite with Intel MPI library
 
 intel-mpi-ursa:   # usra
 	( $(MAKE) all \
-	"FC_PARALLEL = mpiifort" \
-	"CC_PARALLEL = mpiicc" \
-	"CXX_PARALLEL = mpiicpc" \
-	"FC_SERIAL = ifort" \
+	"FC_PARALLEL = mpiifx" \
+	"CC_PARALLEL = mpiicx" \
+	"CXX_PARALLEL = mpiicpx" \
+	"FC_SERIAL = ifx" \
 	"CC_SERIAL = icx" \
 	"CXX_SERIAL = icpx" \
 	"FFLAGS_PROMOTION = -real-size 64" \
@@ -539,6 +539,7 @@ intel-mpi-ursa:   # usra
 	"USE_PAPI = $(USE_PAPI)" \
 	"OPENMP = $(OPENMP)" \
 	"LAPACK_LIBS = $(if $(filter true,$(STOCHASTIC_PHYSICS)),-lmkl_intel_lp64 -lmkl_core -lmkl_sequential)" \
+	"GEN_F90 = true" \
 	"CPPFLAGS = $(MODEL_FORMULATION) -D_MPI" )
 
 gfortran:   # BUILDTARGET GNU Fortran, C, and C++ compilers
