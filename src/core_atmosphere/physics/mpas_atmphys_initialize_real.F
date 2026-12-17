@@ -394,37 +394,6 @@
    enddo
    deallocate(zs2)
 
- case( 10 )
- do iCell = 1, nCellsSolve
-    iSoil = 1
-    zs_fg(iSoil,iCell) = 0.5_RKIND * dzs_fg(iSoil,iCell)
-    do iSoil = 2, nFGSoilLevels
-       zs_fg(iSoil,iCell) = zs_fg(iSoil-1,iCell)        &
-                          + 0.5_RKIND * dzs_fg(iSoil-1,iCell) &
-                          + 0.5_RKIND * dzs_fg(iSoil,iCell)
-    enddo
- enddo
-
- do iCell = 1, nCellsSolve
-    dzs(1,iCell)  = 0.05_RKIND
-    dzs(2,iCell)  = 0.10_RKIND
-    dzs(3,iCell)  = 0.10_RKIND
-    dzs(4,iCell)  = 0.10_RKIND
-    dzs(5,iCell)  = 0.30_RKIND
-    dzs(6,iCell)  = 0.35_RKIND
-    dzs(7,iCell)  = 0.50_RKIND
-    dzs(8,iCell)  = 1.00_RKIND
-    dzs(9,iCell)  = 1.00_RKIND
-    dzs(10,iCell) = 1.50_RKIND
-
-    iSoil = 1
-    zs(iSoil,iCell) = 0.5_RKIND * dzs(iSoil,iCell)
-    do iSoil = 2, nSoilLevels
-       zs(iSoil,iCell) = zs(iSoil-1,iCell) &
-                       + 0.5_RKIND * dzs(iSoil-1,iCell) &
-                       + 0.5_RKIND * dzs(iSoil,iCell)
-    enddo
- enddo
  end select
 
  end subroutine init_soil_layers_depth
@@ -497,7 +466,7 @@
  do iCell = 1, nCellsSolve
     do ifgSoil = 1, nFGSoilLevels
        if(st_fg(ifgSoil,iCell) .le. 0._RKIND) st_fg(ifgSoil,iCell) = tmn(iCell)
-       if(sm_fg(ifgSoil,iCell) .le. 0._RKIND) sm_fg(ifgSoil,iCell) = 0.20
+       if(sm_fg(ifgSoil,iCell) .lt. 0._RKIND) sm_fg(ifgSoil,iCell) = 0.20
        if(st_fg(ifgSoil,iCell) .le. 0._RKIND) num_st = num_st + 1
        if(sm_fg(ifgSoil,iCell) .lt. 0._RKIND) num_sm = num_sm + 1
     enddo
@@ -518,11 +487,6 @@
    !if(config_nsoillevels .ne. 9) &
    !   call physics_error_fatal('RUC lsm uses 9 soil layers. Correct config_nsoillevels.')
    call init_soil_properties_ruc(mesh, fg, dminfo, dims, configs)
-
- case ( 10 )
-  ! if(config_nsoillevels .ne. 10) &
-  !    call physics_error_fatal('This version of Noah-MP lsm uses 10 soil layers. Correct config_nsoillevels.')
-   call init_soil_properties_noah(mesh, fg, dminfo, dims, configs)
 
  end select
 end subroutine init_soil_layers_properties
