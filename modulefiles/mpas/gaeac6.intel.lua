@@ -1,14 +1,14 @@
 help([[
-This module loads libraries for MPAS-Model
+This module loads libraries for MPAS-Model on Gaea C6 using spack-stack 2.1.1
 ]])
 
-whatis([===[Loads libraries for MPAS-Model ]===])
-prepend_path("MODULEPATH", "/ncrc/proj/epic/spack-stack/c6/spack-stack-1.9.3/envs/ue-oneapi-2024.2.1/install/modulefiles/Core")
+whatis([===[Loads libraries for MPAS-Model on Gaea C6 using spack--stack 2.1.1 ]===])
+prepend_path("MODULEPATH", "/ncrc/proj/epic/spack-stack/c6/spack-stack-2.1.1/envs/ue-oneapi-2025.2.1/modules/Core")
 
-load("stack-oneapi/2024.2.1")
+load("stack-intel-oneapi-compilers/2025.2.1")
 load("stack-cray-mpich/8.1.32")
-load("intel-oneapi-mkl/2023.2.0")
-load("cmake/3.27.9")
+load("intel-oneapi-mkl/2025.2")
+load("cmake/3.31.8")
 load("parallel-netcdf/1.12.3")
 load("parallelio/2.6.2")
 
@@ -27,6 +27,9 @@ if mode() == "unload" then
   unsetenv("NETCDF_FORTRAN_ROOT")
 end
 
-setenv("CMAKE_C_COMPILER", "mpicc")
-setenv("CMAKE_CXX_COMPILER", "mpic++")
-setenv("CMAKE_Fortran_COMPILER", "mpifort")
+setenv("I_MPI_CC", "icx")
+setenv("I_MPI_CXX", "icpx")
+setenv("I_MPI_FC", "ifx")
+setenv("CC","cc")
+setenv("CXX","CC")
+setenv("FC","ftn")
