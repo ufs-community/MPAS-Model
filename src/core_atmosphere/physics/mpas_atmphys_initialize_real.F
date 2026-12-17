@@ -575,8 +575,8 @@ end subroutine init_soil_layers_properties
 
  enddo
 
-!... interpolate the soil temperature, soil moisture, and soil liquid temperature to the four
-!    layers used in the NOAH land surface scheme:
+!... interpolate the soil temperature, soil moisture, and soil liquid temperature to the
+!    layers used in the NOAH or Noah-MP land surface scheme:
 
  do iCell = 1, nCellsSolve
 
