@@ -321,6 +321,9 @@
  !case('ruc')
  !  if(config_nsoillevels .ne. 9) &
  !     call physics_error_fatal('RUC lsm uses only 9 soil layers currently. Correct config_nsoillevels.')
+ !case('noahmp')
+ !  if(config_nsoillevels .ne. 10) &
+ !     call physics_error_fatal('This version of Noah-MP lsm uses 10 soil layers. Correct config_nsoillevels.')
  !end select
 
  selectcase (config_nsoillevels)
@@ -390,6 +393,7 @@
      dzs(nSoilLevels,iCell) = zs2(nSoilLevels) - zs2(nSoilLevels-1) 
    enddo
    deallocate(zs2)
+
  end select
 
  end subroutine init_soil_layers_depth
@@ -461,6 +465,8 @@
  num_st = 0
  do iCell = 1, nCellsSolve
     do ifgSoil = 1, nFGSoilLevels
+       if(st_fg(ifgSoil,iCell) .le. 0._RKIND) st_fg(ifgSoil,iCell) = tmn(iCell)
+       if(sm_fg(ifgSoil,iCell) .lt. 0._RKIND) sm_fg(ifgSoil,iCell) = 0.20
        if(st_fg(ifgSoil,iCell) .le. 0._RKIND) num_st = num_st + 1
        if(sm_fg(ifgSoil,iCell) .lt. 0._RKIND) num_sm = num_sm + 1
     enddo
@@ -543,7 +549,7 @@ end subroutine init_soil_layers_properties
     ifgSoil = 1
     zhave(ifgSoil,iCell)    = 0._RKIND
     st_input(ifgSoil,iCell) = skintemp(iCell)
-    sm_input(ifgSoil,iCell) = sm_fg(ifgSoil+1,iCell)
+    sm_input(ifgSoil,iCell) = sm_fg(ifgSoil,iCell)
 
     do ifgSoil = 1, nFGSoilLevels
        zhave(ifgSoil+1,iCell) = zs_fg(ifgSoil,iCell) / 100._RKIND
@@ -551,9 +557,15 @@ end subroutine init_soil_layers_properties
        sm_input(ifgSoil+1,iCell) = sm_fg(ifgSoil,iCell)
     enddo
 
-    zhave(nFGSoilLevels+2,iCell) = 300._RKIND/100._RKIND
+    if(nSoilLevels .eq. 4) then
+       zhave(nFGSoilLevels+2,iCell) = 300._RKIND/100._RKIND
+    elseif(nSoilLevels .eq. 10) then
+       zhave(nFGSoilLevels+2,iCell) = 600._RKIND/100._RKIND
+    else
+
+    endif
     st_input(nFGSoilLevels+2,iCell) = tmn(iCell)
-    sm_input(nFGSoilLevels+2,iCell) = sm_input(nFGSoilLevels,iCell)
+    sm_input(nFGSoilLevels+2,iCell) = sm_input(nFGSoilLevels+1,iCell)
 
     if(iCell .eq. 1) then
        do ifgSoil = 1,nFGSoilLevels+2
@@ -563,8 +575,8 @@ end subroutine init_soil_layers_properties
 
  enddo
 
-!... interpolate the soil temperature, soil moisture, and soil liquid temperature to the four
-!    layers used in the NOAH land surface scheme:
+!... interpolate the soil temperature, soil moisture, and soil liquid temperature to the
+!    layers used in the NOAH or Noah-MP land surface scheme:
 
  do iCell = 1, nCellsSolve
 
