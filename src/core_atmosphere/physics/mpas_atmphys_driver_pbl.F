@@ -233,6 +233,10 @@
        if(.not.allocated(qsq_p)         ) allocate(qsq_p(ims:ime,kms:kme,jms:jme)       )
        if(.not.allocated(tsq_p)         ) allocate(tsq_p(ims:ime,kms:kme,jms:jme)       )
        if(.not.allocated(qkeadv_p)      ) allocate(qkeadv_p(ims:ime,kms:kme,jms:jme)    )
+       if(.not.allocated(def2_p)        ) allocate(def2_p(ims:ime,kms:kme,jms:jme)      )
+       if(.not.allocated(def3_p)        ) allocate(def3_p(ims:ime,kms:kme,jms:jme)      )
+       if(.not.allocated(dku3dh_p)      ) allocate(dku3dh_p(ims:ime,kms:kme,jms:jme)    )
+       if(.not.allocated(dku3de_p)      ) allocate(dku3de_p(ims:ime,kms:kme,jms:jme)    )
        if(.not.allocated(elpbl_p)       ) allocate(elpbl_p(ims:ime,kms:kme,jms:jme)     )
        if(.not.allocated(sh3d_p)        ) allocate(sh3d_p(ims:ime,kms:kme,jms:jme)      )
        if(.not.allocated(sm3d_p)        ) allocate(sm3d_p(ims:ime,kms:kme,jms:jme)      )
@@ -448,6 +452,10 @@
        if(allocated(qbuoy_p)     ) deallocate(qbuoy_p     )
        if(allocated(qdiss_p)     ) deallocate(qdiss_p     )
        if(allocated(qshear_p)    ) deallocate(qshear_p    )
+       if(allocated(def2_p)      ) deallocate(def2_p      )
+       if(allocated(def3_p)      ) deallocate(def3_p      )
+       if(allocated(dku3dh_p)    ) deallocate(dku3dh_p    )
+       if(allocated(dku3de_p)    ) deallocate(dku3de_p    )
        if(allocated(qwt_p)       ) deallocate(qwt_p       )
        if(allocated(qcbl_p)      ) deallocate(qcbl_p      )
        if(allocated(qibl_p)      ) deallocate(qibl_p      )
@@ -527,6 +535,9 @@
 !local pointers for YSU scheme:
  logical,pointer:: config_ysu_pblmix
  real(kind=RKIND),dimension(:),pointer:: br,fh,fm,u10,v10
+
+!local pointers for the 3D-TKE option:
+ real(kind=RKIND),dimension(:,:),pointer:: def_2,def_3
  real(kind=RKIND),dimension(:,:),pointer:: rthratenlw,rthratensw
 
 !local pointers for MYNN scheme:
@@ -917,6 +928,37 @@
          enddo
        endif
       
+       !3D-TKE option: dynamics fields for MYNN-EDMF
+       if(mynn_3dtke_active(configs)) then
+          call mpas_pool_get_array(diag_physics,'def_2',def_2)
+          call mpas_pool_get_array(diag_physics,'def_3',def_3)
+          do j = jts,jte
+          do k = kts,kte
+          do i = its,ite
+             def2_p(i,k,j) = def_2(k,i)
+             def3_p(i,k,j) = def_3(k,i)
+          enddo
+          enddo
+          enddo
+       else
+          do j = jts,jte
+          do k = kts,kte
+          do i = its,ite
+             def2_p(i,k,j) = 0._RKIND
+             def3_p(i,k,j) = 0._RKIND
+          enddo
+          enddo
+          enddo
+       endif
+       do j = jts,jte
+       do k = kts,kte
+       do i = its,ite
+          dku3dh_p(i,k,j) = 0._RKIND
+          dku3de_p(i,k,j) = 0._RKIND
+       enddo
+       enddo
+       enddo
+
        do j = jts,jte
        do i = its,ite
           maxwidthbl_p(i,j)    = 0._RKIND
@@ -1042,6 +1084,9 @@
 
 !local pointers:
  character(len=StrKIND),pointer:: pbl_scheme
+
+!local pointers for the 3D-TKE option:
+ real(kind=RKIND),dimension(:,:),pointer:: dku3d_h,dku3d_e
 
  integer,dimension(:),pointer:: kpbl
 
@@ -1401,6 +1446,20 @@
           enddo
           enddo
        endif
+
+       !3D-TKE option: horizontal diffusivities from MYNN-EDMF for the dynamics
+       if(mynn_3dtke_active(configs)) then
+          call mpas_pool_get_array(diag_physics,'dku3d_h',dku3d_h)
+          call mpas_pool_get_array(diag_physics,'dku3d_e',dku3d_e)
+          do j = jts,jte
+          do k = kts,kte
+          do i = its,ite
+             dku3d_h(k,i) = dku3dh_p(i,k,j)
+             dku3d_e(k,i) = dku3de_p(i,k,j)
+          enddo
+          enddo
+          enddo
+       endif
        
        if(f_ni) then
           call mpas_pool_get_array(tend_physics,'rniblten',rniblten)
@@ -1555,6 +1614,7 @@
 !local variables:
  integer:: initflag
  integer:: i,k,j
+ integer:: bl_mynn_3dtke
  logical:: mix_chem
 
 !CCPP-compliant flags:
@@ -1739,6 +1799,8 @@
        call mpas_pool_get_config(configs,'config_mynn_mixqt'      ,bl_mynn_mixqt      )
        call mpas_pool_get_config(configs,'config_mynn_ess'        ,bl_mynn_ess        )
        call mpas_pool_get_config(configs,'config_mynn_tkeadvect'  ,bl_mynn_tkeadvect  )
+       bl_mynn_3dtke = 0
+       if(mynn_3dtke_active(configs)) bl_mynn_3dtke = 1
        call mpas_pool_get_config(configs,'config_mynn_tkebudget'  ,bl_mynn_tkebudget  )
        call mpas_pool_get_config(configs,'config_spp_pbl'         ,spp_pbl            )
        call mpas_pool_get_config(configs,'config_mynn_enh_mix'    ,enh_mix            )
@@ -1831,6 +1893,11 @@
                   bl_mynn_cloudmix   = bl_mynn_cloudmix    ,                                              &
                   bl_mynn_mixqt      = bl_mynn_mixqt       ,                                              &
                   bl_mynn_ess        = bl_mynn_ess         ,                                              &
+                  bl_mynn_3dtke      = bl_mynn_3dtke       ,                                              &
+                  def_2              = def2_p              ,                                              &
+                  def_3              = def3_p              ,                                              &
+                  dku3d_h            = dku3dh_p            ,                                              &
+                  dku3d_e            = dku3de_p            ,                                              &
                   mix_chem           = mix_chem            ,                                              &
                   nchem              = num_chem            ,                                              &
                   ndvel              = num_chem            ,                                              &
@@ -1948,6 +2015,24 @@
 !call mpas_log_write('--- end subroutine driver_pbl.')
 
  end subroutine driver_pbl
+
+!=================================================================================================================
+!=================================================================================================================
+ logical function mynn_3dtke_active(configs)
+!=================================================================================================================
+!true when the 3D-TKE option of the dynamics (config_les_model = '3dtke') is coupled with MYNN-EDMF
+!(config_mynn_3dtke > 0).
+
+ type(mpas_pool_type),intent(in):: configs
+
+ character(len=StrKIND),pointer:: config_les_model
+ integer,pointer:: config_mynn_3dtke
+
+ call mpas_pool_get_config(configs,'config_les_model' ,config_les_model )
+ call mpas_pool_get_config(configs,'config_mynn_3dtke',config_mynn_3dtke)
+ mynn_3dtke_active = (trim(config_les_model) == '3dtke' .and. config_mynn_3dtke > 0)
+
+ end function mynn_3dtke_active
 
 !=================================================================================================================
  end module mpas_atmphys_driver_pbl

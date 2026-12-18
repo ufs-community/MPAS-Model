@@ -124,6 +124,7 @@
 
  logical,pointer::config_tempo_aerosolaware
  integer:: i,iCell,k,n
+ character(len=StrKIND),pointer:: les_model
  integer,pointer:: index_qv,index_qc,index_qr,index_qi,index_qs
  integer,pointer:: index_nc,index_ni,index_nifa,index_nwfa
  integer,pointer:: nCells,nCellsSolve,nEdges,nEdgesSolve
@@ -158,6 +159,11 @@
  call mpas_pool_get_config(configs,'config_convection_scheme',convection_scheme)
  call mpas_pool_get_config(configs,'config_microp_scheme'    ,microp_scheme    )
  call mpas_pool_get_config(configs,'config_pbl_scheme'       ,pbl_scheme       )
+
+!3D-TKE option: halos of the MYNN-EDMF horizontal diffusivities (coupled), or of the cell-centered
+!winds and surface-layer fluxes (stand-alone), which the dynamics use on the halo cells:
+ call mpas_pool_get_config(configs,'config_les_model'  ,les_model  )
+ if(trim(les_model) == '3dtke') call exchange_halo_group(block%domain,'physics:3dtke')
  call mpas_pool_get_config(configs,'config_radt_lw_scheme'   ,radt_lw_scheme   )
  call mpas_pool_get_config(configs,'config_radt_sw_scheme'   ,radt_sw_scheme   )
  call mpas_pool_get_config(configs,'config_tempo_aerosolaware',config_tempo_aerosolaware)
