@@ -154,7 +154,7 @@
                 <nml_option name="config_les_model" type="character" default_value="none"
                      units="-"
                      description="LES dissipation model"
-                     possible_values="`none', `3d_smagorinsky', `prognostic_1.5_order', `3dtke'"/>
+                     possible_values="`none', `3d_smagorinsky', `prognostic_1.5_order', `mynn3dtke'"/>
 
                 <nml_option name="config_les_surface" type="character" default_value="none"
                      units="-"
@@ -531,13 +531,13 @@
 #ifdef DO_PHYSICS
                 <package name="les"
                          description="Variables and options associated with LES models"
-                         active_when="trim(config_les_model) /= 'none' .and. .not. (trim(config_les_model) == '3dtke' .and. config_mynn_3dtke > 0)"/>
+                         active_when="trim(config_les_model) /= 'none' .and. .not. (trim(config_les_model) == 'mynn3dtke' .and. config_mynn_3dtke > 0)"/>
                 <package name="les_3dtke"
                          description="Variables associated with the 3D-TKE turbulence option"
-                         active_when="trim(config_les_model) == '3dtke'"/>
+                         active_when="trim(config_les_model) == 'mynn3dtke'"/>
                 <package name="les_3dtke_mynn"
                          description="Variables exchanged between the dynamics and MYNN-EDMF in the 3D-TKE option"
-                         active_when="trim(config_les_model) == '3dtke' .and. config_mynn_3dtke > 0"/>
+                         active_when="trim(config_les_model) == 'mynn3dtke' .and. config_mynn_3dtke > 0"/>
                 <package name="sfclayer"
                          description="Variables and options associated with surface layer physics"
                          active_when="(trim(config_physics_suite) /= 'none' .and. trim(config_sfclayer_scheme) == 'suite') .or.  any(trim(config_sfclayer_scheme) == [ character(len=StrKind) :: 'sf_monin_obukhov', 'sf_monin_obukhov_rev', 'sf_mynn', 'sf_mynnsfclay', 'sf_myj' ])"/>
@@ -3214,7 +3214,7 @@
 
                 <nml_option name="config_mynn_3dtke" type="integer" default_value="0" in_defaults="false"
                      units="-"
-                     description="3D-TKE option (config_les_model = '3dtke'): = 0: stand-alone scale-adaptive 3D-TKE scheme (no PBL scheme); = 1: 3D-TKE coupled with the MYNN-EDMF PBL scheme"
+                     description="3D-TKE option (config_les_model = 'mynn3dtke'): = 0: stand-alone scale-adaptive 3D-TKE scheme (no PBL scheme); = 1: 3D-TKE coupled with the MYNN-EDMF PBL scheme"
                      possible_values="0,1"/>
 
                 <nml_option name="config_spp_pbl" type="integer" default_value="0" in_defaults="false"

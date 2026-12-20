@@ -2020,7 +2020,7 @@
 !=================================================================================================================
  logical function mynn_3dtke_active(configs)
 !=================================================================================================================
-!true when the 3D-TKE option of the dynamics (config_les_model = '3dtke') is coupled with MYNN-EDMF
+!true when the 3D-TKE option of the dynamics (config_les_model = 'mynn3dtke') is coupled with MYNN-EDMF
 !(config_mynn_3dtke > 0).
 
  type(mpas_pool_type),intent(in):: configs
@@ -2030,7 +2030,7 @@
 
  call mpas_pool_get_config(configs,'config_les_model' ,config_les_model )
  call mpas_pool_get_config(configs,'config_mynn_3dtke',config_mynn_3dtke)
- mynn_3dtke_active = (trim(config_les_model) == '3dtke' .and. config_mynn_3dtke > 0)
+ mynn_3dtke_active = (trim(config_les_model) == 'mynn3dtke' .and. config_mynn_3dtke > 0)
 
  end function mynn_3dtke_active
 

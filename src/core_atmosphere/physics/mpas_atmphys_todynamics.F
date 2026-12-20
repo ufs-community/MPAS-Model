@@ -163,7 +163,7 @@
 !3D-TKE option: halos of the MYNN-EDMF horizontal diffusivities (coupled), or of the cell-centered
 !winds and surface-layer fluxes (stand-alone), which the dynamics use on the halo cells:
  call mpas_pool_get_config(configs,'config_les_model'  ,les_model  )
- if(trim(les_model) == '3dtke') call exchange_halo_group(block%domain,'physics:3dtke')
+ if(trim(les_model) == 'mynn3dtke') call exchange_halo_group(block%domain,'physics:mynn3dtke')
  call mpas_pool_get_config(configs,'config_radt_lw_scheme'   ,radt_lw_scheme   )
  call mpas_pool_get_config(configs,'config_radt_sw_scheme'   ,radt_sw_scheme   )
  call mpas_pool_get_config(configs,'config_tempo_aerosolaware',config_tempo_aerosolaware)

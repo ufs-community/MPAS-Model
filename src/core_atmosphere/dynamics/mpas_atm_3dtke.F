@@ -11,11 +11,11 @@
 !> \brief MPAS host layer of the 3D-TKE turbulence option (config_les_model = 'mynn3dtke')
 !> \details
 !>  The column/point physics are shared with WRF (km_opt = 6) through the
-!>  MYNN-EDMF submodule (module_bl_mynnedmf_3dtke). This module evaluates them
+!>  MYNN-EDMF submodule (module_bl_mynnedmf_3dtke.F90). This module evaluates them
 !>  on the MPAS mesh and supplies the MPAS-specific metrics and flux divergences.
 !>
 !>  Two modes are selected with config_mynn_3dtke:
-!>   0 : stand-alone scale-adaptive 3D-TKE (modified but iriginating from SMS-3DTKE, Zhang et al.
+!>   0 : stand-alone scale-adaptive 3D-TKE (modified but originating from SMS-3DTKE, Zhang et al.
 !>       2018 ), a prognostic TKE scalar ('tke') with implicit vertical mixing of u, w,
 !>       theta_m, the scalars and TKE (no PBL scheme).
 !>   1 : coupled with the MYNN-EDMF PBL scheme. The dynamics return the
@@ -126,7 +126,7 @@ contains
    !
    !> \brief Eddy diffusivities of the 3D-TKE option, and the TKE production
    !> \details
-   !>  Replaces les_models for config_les_model = '3dtke'. Computed on all
+   !>  Replaces les_models for config_les_model = 'mynn3dtke'. Computed on all
    !>  cells in cellStart:cellEnd (halo cells included), at the first RK step.
    !>  Stand-alone: 3DTKE diffusivities, nonlocal fluxes and dissipation
    !>  length; the shear and buoyancy production of TKE is stored in
@@ -357,7 +357,7 @@ contains
 
       end do
 #else
-      call mpas_log_write('config_les_model = ''3dtke'' requires MPAS physics (DO_PHYSICS)', messageType=MPAS_LOG_CRIT)
+      call mpas_log_write('config_les_model = ''mynn3dtke'' requires MPAS physics (DO_PHYSICS)', messageType=MPAS_LOG_CRIT)
 #endif
 
    end subroutine tke3d_compute_k
