@@ -8,15 +8,15 @@
 !-----------------------------------------------------------------------
 !  module mpas_atm_3dtke
 !
-!> \brief MPAS host layer of the 3D-TKE turbulence option (config_les_model = '3dtke')
+!> \brief MPAS host layer of the 3D-TKE turbulence option (config_les_model = 'mynn3dtke')
 !> \details
 !>  The column/point physics are shared with WRF (km_opt = 6) through the
 !>  MYNN-EDMF submodule (module_bl_mynnedmf_3dtke). This module evaluates them
 !>  on the MPAS mesh and supplies the MPAS-specific metrics and flux divergences.
 !>
 !>  Two modes are selected with config_mynn_3dtke:
-!>   0 : stand-alone scale-adaptive 3D-TKE (SMS-3DTKE, Zhang et al. 2018), a
-!>       prognostic TKE scalar ('tke') with implicit vertical mixing of u, w,
+!>   0 : stand-alone scale-adaptive 3D-TKE (modified but iriginating from SMS-3DTKE, Zhang et al.
+!>       2018 ), a prognostic TKE scalar ('tke') with implicit vertical mixing of u, w,
 !>       theta_m, the scalars and TKE (no PBL scheme).
 !>   1 : coupled with the MYNN-EDMF PBL scheme. The dynamics return the
 !>       horizontal deformation squared (def_2) and the horizontal TKE
@@ -128,7 +128,7 @@ contains
    !> \details
    !>  Replaces les_models for config_les_model = '3dtke'. Computed on all
    !>  cells in cellStart:cellEnd (halo cells included), at the first RK step.
-   !>  Stand-alone: SMS-3DTKE diffusivities, nonlocal fluxes and dissipation
+   !>  Stand-alone: 3DTKE diffusivities, nonlocal fluxes and dissipation
    !>  length; the shear and buoyancy production of TKE is stored in
    !>  tend_scalars at the first dynamics substep.
    !>  Coupled: horizontal diffusivities from MYNN-EDMF (dku3d_h, dku3d_e) and
@@ -271,7 +271,7 @@ contains
          else
 
             !
-            ! Stand-alone SMS-3DTKE
+            ! Stand-alone 3DTKE
             !
             do k = 1, nz
                scalars(index_tke,k,iCell) = max(0.0_RKIND, scalars(index_tke,k,iCell))
@@ -286,17 +286,17 @@ contains
             cpm   = cp * (1.0_RKIND + 0.8_RKIND * qv(1))
             sflux = (hfx / cpm) / rho(1)
 
-            call sms_nonlocal_flux(nz, dx, dzw, uCell(:,iCell), vCell(:,iCell), th, qv, ep1, ust, sflux, &
-                                   br, wspd, nlflux, gamu, gamv, hpbl, kpbl)
+            call mynn_nonlocal_flux(nz, dx, dzw, uCell(:,iCell), vCell(:,iCell), th, qv, ep1, ust, sflux, &
+                                    br, wspd, nlflux, gamu, gamv, hpbl, kpbl)
 
             ! theta at the surface and model top, extrapolated linearly from the lowest
             ! and highest two levels
             thsfc = th(1) - (th(2) - th(1)) * 0.5_RKIND * dzw(1) / dzm(2)
             thtop = th(nz) + (th(nz) - th(nz-1)) * 0.5_RKIND * dzw(nz) / dzm(nz)
-            call sms_dthdz_column(nz, dzw, dzm, th, thsfc, thtop, dthrdn)
+            call mynn_dthdz_column(nz, dzw, dzm, th, thsfc, thtop, dthrdn)
 
-            call sms_free_atmos_length(nz, dzw, tke, th, elmin)
-            call sms_meso_length_scale(nz, dzw, tke, dthrdn, hpbl, elmin, rmol, sflux, dlk)
+            call mynn_free_atmos_length(nz, dzw, tke, th, elmin)
+            call mynn_meso_length_scale(nz, dzw, tke, dthrdn, hpbl, elmin, rmol, sflux, dlk)
 
             pth1 = pthl(dx, hpbl)
             pu1  = pu(dx, hpbl)
@@ -308,11 +308,11 @@ contains
                ! bound the explicit horizontal diffusion number for stability on the MPAS mesh
                xkmh(k) = min(xkmh(k), mix_upper_bound * dx * dx / dt / (alpha(k)*alpha(k)))
                xkhh(k) = min(xkhh(k), mix_upper_bound * dx * dx / dt / (alpha(k)*alpha(k)))
-               call sms_vertical_k(sqrt_tke, dzw(k), dthrdn(k), th(k), dlk(k), c_k_3dtke, pth1, pu1, &
-                                   xkmv(k), xkhv(k), xkmv_meso(k))
+               call mynn_vertical_k(sqrt_tke, dzw(k), dthrdn(k), th(k), dlk(k), c_k_3dtke, pth1, pu1, &
+                                    xkmv(k), xkhv(k), xkmv_meso(k))
                deltas  = (dx * dx * dzw(k))**(1.0_RKIND/3.0_RKIND)
-               l_scale = sms_l_scale(tke(k), bn2(k,iCell), deltas)
-               l_diss(k) = sms_dissipation_length(l_scale, deltas, dlk(k), pu1, c_k_3dtke, &
+               l_scale = mynn_l_scale(tke(k), bn2(k,iCell), deltas)
+               l_diss(k) = mynn_dissipation_length(l_scale, deltas, dlk(k), pu1, c_k_3dtke, &
                                                   (k == 1 .or. k == nz))
             end do
 
@@ -346,7 +346,7 @@ contains
                      hflux = (hfx / cpm) / rho(1)
                      buoy  = -0.5_RKIND * (xkhv(1) * bn2(1,iCell) - gravity / th(1) * hflux)
                   else
-                     buoy  = -sms_buoyancy(xkhv(k), bn2(k,iCell), t3d % nl_heat_flux(k+1,iCell), &
+                     buoy  = -mynn_buoyancy(xkhv(k), bn2(k,iCell), t3d % nl_heat_flux(k+1,iCell), &
                                            t3d % nl_heat_flux(k,iCell), th(k))
                   end if
                   tend_scalars(index_tke,k,iCell) = rho_zz(k,iCell) * (shear + buoy)
