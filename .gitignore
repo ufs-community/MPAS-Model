@@ -85,3 +85,6 @@ testing_and_setup/ufs-community/data/tables/
 # make_ics test namelists (testing_and_setup/ufs-community/ics) are source files
 !testing_and_setup/ufs-community/ics/case_files/**/namelist.init_atmosphere
 !testing_and_setup/ufs-community/ics/case_files/**/streams.init_atmosphere
+
+# ignore .ufs_mpas_link which is created when building JEDI with ufs-mpas
+.ufs_mpas_link
