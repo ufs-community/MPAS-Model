@@ -179,9 +179,9 @@ module mpas_atm_halos
 
          call atm_3dtke_halo_fields(domain % blocklist % configs, nfields_3dtke, fields_3dtke)
          if (nfields_3dtke > 0) then
-            call mpas_dmpar_exch_group_create(domain, 'physics:3dtke')
+            call mpas_dmpar_exch_group_create(domain, 'physics:mynn3dtke')
             do i = 1, nfields_3dtke
-               call mpas_dmpar_exch_group_add_field(domain, 'physics:3dtke', trim(fields_3dtke(i)), timeLevel=1, &
+               call mpas_dmpar_exch_group_add_field(domain, 'physics:mynn3dtke', trim(fields_3dtke(i)), timeLevel=1, &
                                                     haloLayers=(/1,2/))
             end do
          end if
@@ -329,12 +329,12 @@ module mpas_atm_halos
 
          call atm_3dtke_halo_fields(domain % blocklist % configs, nfields_3dtke, fields_3dtke)
          if (nfields_3dtke > 0) then
-            call mpas_halo_exch_group_create(domain, 'physics:3dtke')
+            call mpas_halo_exch_group_create(domain, 'physics:mynn3dtke')
             do i = 1, nfields_3dtke
-               call mpas_halo_exch_group_add_field(domain, 'physics:3dtke', trim(fields_3dtke(i)), timeLevel=1, &
+               call mpas_halo_exch_group_add_field(domain, 'physics:mynn3dtke', trim(fields_3dtke(i)), timeLevel=1, &
                                                    haloLayers=(/1,2/))
             end do
-            call mpas_halo_exch_group_complete(domain, 'physics:3dtke')
+            call mpas_halo_exch_group_complete(domain, 'physics:mynn3dtke')
          end if
 #endif
 
@@ -429,7 +429,7 @@ module mpas_atm_halos
          call mpas_dmpar_exch_group_destroy(domain, 'physics:cuten')
          call mpas_dmpar_exch_group_destroy(domain, 'physics:sub3d_cuten')
          call atm_3dtke_halo_fields(domain % blocklist % configs, nfields_3dtke, fields_3dtke)
-         if (nfields_3dtke > 0) call mpas_dmpar_exch_group_destroy(domain, 'physics:3dtke')
+         if (nfields_3dtke > 0) call mpas_dmpar_exch_group_destroy(domain, 'physics:mynn3dtke')
 #endif
 
       else if (trim(config_halo_exch_method) == 'mpas_halo') then
@@ -469,7 +469,7 @@ module mpas_atm_halos
          !srf
          call mpas_halo_exch_group_destroy(domain, 'physics:sub3d_cuten')
          call atm_3dtke_halo_fields(domain % blocklist % configs, nfields_3dtke, fields_3dtke)
-         if (nfields_3dtke > 0) call mpas_halo_exch_group_destroy(domain, 'physics:3dtke')
+         if (nfields_3dtke > 0) call mpas_halo_exch_group_destroy(domain, 'physics:mynn3dtke')
 #endif
 
          call mpas_halo_finalize(domain)
