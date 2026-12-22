@@ -494,7 +494,7 @@ module mpas_atm_halos
    !
    !> \brief Physics fields whose halos are needed by the 3D-TKE option
    !> \details
-   !>  With config_les_model = '3dtke', the dynamics evaluate the 3D-TKE
+   !>  With config_les_model = 'mynn3dtke', the dynamics evaluate the 3D-TKE
    !>  diffusivities on halo cells. Coupled with MYNN-EDMF, this requires the
    !>  MYNN-EDMF horizontal diffusivities (and qke, when not advected); in
    !>  stand-alone mode, the cell-centered winds (reconstructed on owned cells
@@ -514,7 +514,7 @@ module mpas_atm_halos
 
       nfields = 0
       call mpas_pool_get_config(configs, 'config_les_model', config_les_model)
-      if (trim(config_les_model) /= '3dtke') return
+      if (trim(config_les_model) /= 'mynn3dtke') return
 
       call mpas_pool_get_config(configs, 'config_les_surface', config_les_surface)
       call mpas_pool_get_config(configs, 'config_mynn_3dtke', config_mynn_3dtke)

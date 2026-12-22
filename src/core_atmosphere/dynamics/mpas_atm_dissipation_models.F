@@ -72,7 +72,7 @@ contains
          les_model_opt = LES_MODEL_3D_SMAGORINSKY
       else if (trim(les_model_str) == 'prognostic_1.5_order') then
          les_model_opt = LES_MODEL_PROGNOSTIC_15_ORDER
-      else if (trim(les_model_str) == '3dtke') then
+      else if (trim(les_model_str) == 'mynn3dtke') then
          les_model_opt = LES_MODEL_3DTKE
       else
          les_model_opt = LES_INVALID_OPT
