@@ -298,13 +298,13 @@ contains
             call mynn_free_atmos_length(nz, dzw, tke, th, elmin)
             call mynn_meso_length_scale(nz, dzw, tke, dthrdn, hpbl, elmin, rmol, sflux, dlk)
 
-            pth1 = pthl(dx, hpbl)
-            pu1  = pu(dx, hpbl)
+            pth1 = mynn_pthl(dx, hpbl)
+            pu1  = mynn_pu(dx, hpbl)
 
             do k = 1, nz
                sqrt_tke = sqrt(tke(k))
-               call sms_horizontal_k(d11(k), d22(k), d12(k), dx, alpha(k), sqrt_tke, &
-                                     c_s_3dtke, c_k_3dtke, prandtl_3dtke, pth1, xkmh(k), xkhh(k))
+               call mynn_sa_horizontal_k(d11(k), d22(k), d12(k), dx, alpha(k), sqrt_tke, &
+                                         c_s_3dtke, c_k_3dtke, prandtl_3dtke, pth1, xkmh(k), xkhh(k))
                ! bound the explicit horizontal diffusion number for stability on the MPAS mesh
                xkmh(k) = min(xkmh(k), mix_upper_bound * dx * dx / dt / (alpha(k)*alpha(k)))
                xkhh(k) = min(xkhh(k), mix_upper_bound * dx * dx / dt / (alpha(k)*alpha(k)))
