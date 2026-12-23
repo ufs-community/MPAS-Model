@@ -31,7 +31,8 @@ module mpas_atm_dissipation_models
 
    integer, parameter :: LES_MODEL_NONE = 0, &
                          LES_MODEL_3D_SMAGORINSKY = 1, &
-                         LES_MODEL_PROGNOSTIC_15_ORDER = 2
+                         LES_MODEL_PROGNOSTIC_15_ORDER = 2, &
+                         LES_MODEL_3DTKE = 3
 
    integer, parameter :: LES_SURFACE_NONE = 0, &
                          LES_SURFACE_SPECIFIED = 1, &
@@ -71,6 +72,8 @@ contains
          les_model_opt = LES_MODEL_3D_SMAGORINSKY
       else if (trim(les_model_str) == 'prognostic_1.5_order') then
          les_model_opt = LES_MODEL_PROGNOSTIC_15_ORDER
+      else if (trim(les_model_str) == 'mynn3dtke') then
+         les_model_opt = LES_MODEL_3DTKE
       else
          les_model_opt = LES_INVALID_OPT
       end if
@@ -885,7 +888,8 @@ contains
 
       end if  ! vertical mixing of horizontal momentum for les formulation
 
-      if ( les_model_opt /= LES_MODEL_NONE ) then
+      ! the 3D-TKE vertical mixing is implicit (mpas_atm_3dtke)
+      if ( les_model_opt /= LES_MODEL_NONE .and. les_model_opt /= LES_MODEL_3DTKE ) then
 
          !$acc parallel default(present)
 
@@ -1118,7 +1122,8 @@ contains
 
       end if
 
-      if ( les_model_opt /= LES_MODEL_NONE ) then
+      ! the 3D-TKE vertical mixing is implicit (mpas_atm_3dtke)
+      if ( les_model_opt /= LES_MODEL_NONE .and. les_model_opt /= LES_MODEL_3DTKE ) then
 
          !$acc parallel default(present)
 
@@ -1335,6 +1340,10 @@ contains
 
          do iScalar=1,num_scalars
 
+            ! with 3D-TKE, index_tke is the turbulence scalar (tke or the advected MYNN qke),
+            ! which is mixed by mpas_atm_3dtke
+            if (les_model_opt == LES_MODEL_3DTKE .and. iScalar == index_tke) cycle
+
             !$acc parallel default(present)
 
             !$acc loop gang worker
@@ -1469,7 +1478,8 @@ contains
 
       end if
 
-      if ( les_model_opt /= LES_MODEL_NONE ) then
+      ! the 3D-TKE vertical mixing is implicit (mpas_atm_3dtke)
+      if ( les_model_opt /= LES_MODEL_NONE .and. les_model_opt /= LES_MODEL_3DTKE ) then
 
          !$acc parallel default(present)
 

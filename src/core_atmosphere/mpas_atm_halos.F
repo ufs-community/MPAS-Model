@@ -48,6 +48,10 @@ module mpas_atm_halos
 
       ! Local variables
       character(len=StrKIND), pointer :: config_halo_exch_method
+#ifdef DO_PHYSICS
+      integer :: i, nfields_3dtke
+      character(len=StrKIND), dimension(8) :: fields_3dtke
+#endif
 
 
       !
@@ -172,6 +176,15 @@ module mpas_atm_halos
          call mpas_dmpar_exch_group_add_field(domain, 'physics:sub3d_cuten', 'sub3d_rthcuten', timeLevel=1, haloLayers=(/2/))
          call mpas_dmpar_exch_group_add_field(domain, 'physics:sub3d_cuten', 'sub3d_rqvcuten', timeLevel=1, haloLayers=(/2/))
          !-srf
+
+         call atm_3dtke_halo_fields(domain % blocklist % configs, nfields_3dtke, fields_3dtke)
+         if (nfields_3dtke > 0) then
+            call mpas_dmpar_exch_group_create(domain, 'physics:mynn3dtke')
+            do i = 1, nfields_3dtke
+               call mpas_dmpar_exch_group_add_field(domain, 'physics:mynn3dtke', trim(fields_3dtke(i)), timeLevel=1, &
+                                                    haloLayers=(/1,2/))
+            end do
+         end if
 #endif
 
          !
@@ -313,6 +326,16 @@ module mpas_atm_halos
          call mpas_halo_exch_group_add_field(domain, 'physics:sub3d_cuten', 'sub3d_rthcuten', timeLevel=1, haloLayers=(/2/))
          call mpas_halo_exch_group_add_field(domain, 'physics:sub3d_cuten', 'sub3d_rqvcuten', timeLevel=1, haloLayers=(/2/))
          call mpas_halo_exch_group_complete(domain, 'physics:sub3d_cuten')
+
+         call atm_3dtke_halo_fields(domain % blocklist % configs, nfields_3dtke, fields_3dtke)
+         if (nfields_3dtke > 0) then
+            call mpas_halo_exch_group_create(domain, 'physics:mynn3dtke')
+            do i = 1, nfields_3dtke
+               call mpas_halo_exch_group_add_field(domain, 'physics:mynn3dtke', trim(fields_3dtke(i)), timeLevel=1, &
+                                                   haloLayers=(/1,2/))
+            end do
+            call mpas_halo_exch_group_complete(domain, 'physics:mynn3dtke')
+         end if
 #endif
 
          !
@@ -363,6 +386,10 @@ module mpas_atm_halos
 
       ! Local variables
       character(len=StrKIND), pointer :: config_halo_exch_method
+#ifdef DO_PHYSICS
+      integer :: i, nfields_3dtke
+      character(len=StrKIND), dimension(8) :: fields_3dtke
+#endif
 
 
       call mpas_pool_get_config(domain % blocklist % configs, 'config_halo_exch_method', config_halo_exch_method)
@@ -401,6 +428,8 @@ module mpas_atm_halos
          call mpas_dmpar_exch_group_destroy(domain, 'physics:blten')
          call mpas_dmpar_exch_group_destroy(domain, 'physics:cuten')
          call mpas_dmpar_exch_group_destroy(domain, 'physics:sub3d_cuten')
+         call atm_3dtke_halo_fields(domain % blocklist % configs, nfields_3dtke, fields_3dtke)
+         if (nfields_3dtke > 0) call mpas_dmpar_exch_group_destroy(domain, 'physics:mynn3dtke')
 #endif
 
       else if (trim(config_halo_exch_method) == 'mpas_halo') then
@@ -439,6 +468,8 @@ module mpas_atm_halos
          call mpas_halo_exch_group_destroy(domain, 'physics:cuten')
          !srf
          call mpas_halo_exch_group_destroy(domain, 'physics:sub3d_cuten')
+         call atm_3dtke_halo_fields(domain % blocklist % configs, nfields_3dtke, fields_3dtke)
+         if (nfields_3dtke > 0) call mpas_halo_exch_group_destroy(domain, 'physics:mynn3dtke')
 #endif
 
          call mpas_halo_finalize(domain)
@@ -456,6 +487,66 @@ module mpas_atm_halos
       ierr = 0
 
    end subroutine atm_destroy_halo_groups
+
+#ifdef DO_PHYSICS
+   !-----------------------------------------------------------------------
+   !  routine atm_3dtke_halo_fields
+   !
+   !> \brief Physics fields whose halos are needed by the 3D-TKE option
+   !> \details
+   !>  With config_les_model = 'mynn3dtke', the dynamics evaluate the 3D-TKE
+   !>  diffusivities on halo cells. Coupled with MYNN-EDMF, this requires the
+   !>  MYNN-EDMF horizontal diffusivities (and qke, when not advected); in
+   !>  stand-alone mode, the cell-centered winds (reconstructed on owned cells
+   !>  only) and, with config_les_surface = 'varying', the surface-layer
+   !>  fields. nfields = 0 when no halo group is needed.
+   !
+   !-----------------------------------------------------------------------
+   subroutine atm_3dtke_halo_fields(configs, nfields, fields)
+
+      type (mpas_pool_type), intent(in) :: configs
+      integer, intent(out) :: nfields
+      character(len=StrKIND), dimension(8), intent(out) :: fields
+
+      character(len=StrKIND), pointer :: config_les_model, config_les_surface
+      integer, pointer :: config_mynn_3dtke
+      logical, pointer :: config_mynn_tkeadvect
+
+      nfields = 0
+      call mpas_pool_get_config(configs, 'config_les_model', config_les_model)
+      if (trim(config_les_model) /= 'mynn3dtke') return
+
+      call mpas_pool_get_config(configs, 'config_les_surface', config_les_surface)
+      call mpas_pool_get_config(configs, 'config_mynn_3dtke', config_mynn_3dtke)
+      call mpas_pool_get_config(configs, 'config_mynn_tkeadvect', config_mynn_tkeadvect)
+
+      if (config_mynn_3dtke > 0) then
+         nfields = 2
+         fields(1) = 'dku3d_h'
+         fields(2) = 'dku3d_e'
+         if (.not. config_mynn_tkeadvect) then
+            nfields = 3
+            fields(3) = 'qke'
+         end if
+      else
+         ! the cell-centered winds are reconstructed on owned cells only, and are
+         ! needed on the halo cells for the diffusivities and surface fluxes
+         nfields = 2
+         fields(1) = 'uReconstructZonal'
+         fields(2) = 'uReconstructMeridional'
+         if (trim(config_les_surface) == 'varying') then
+            nfields = 8
+            fields(3) = 'hfx'
+            fields(4) = 'qfx'
+            fields(5) = 'ustm'
+            fields(6) = 'br'
+            fields(7) = 'wspd'
+            fields(8) = 'rmol'
+         end if
+      end if
+
+   end subroutine atm_3dtke_halo_fields
+#endif
 
 end module mpas_atm_halos
 

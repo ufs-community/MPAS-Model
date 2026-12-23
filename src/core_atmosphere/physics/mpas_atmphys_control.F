@@ -108,6 +108,8 @@
                                   config_sfclayer_scheme
  integer,pointer:: config_mynn_cloudpdf
  logical,pointer:: config_tempo_cldfra
+ character(len=StrKIND),pointer:: config_les_model,config_les_surface
+ integer,pointer:: config_mynn_3dtke
 !-----------------------------------------------------------------------------------------------------------------
 !call mpas_log_write('')
 !call mpas_log_write('--- enter subroutine physics_namelist_check:')
@@ -354,6 +356,31 @@
           trim(config_lsm_scheme)
     call physics_error_fatal(mpas_err_message)
 
+ endif
+
+!3D-TKE option (config_les_model = 'mynn3dtke'): coupled with MYNN-EDMF when config_mynn_3dtke > 0, stand-alone
+!otherwise, in which case the 3D-TKE scheme replaces the PBL scheme:
+ call mpas_pool_get_config(configs,'config_les_model'  ,config_les_model  )
+ call mpas_pool_get_config(configs,'config_les_surface',config_les_surface)
+ call mpas_pool_get_config(configs,'config_mynn_3dtke' ,config_mynn_3dtke )
+ if(trim(config_les_model) == 'mynn3dtke') then
+    if(config_mynn_3dtke > 0) then
+       if(config_pbl_scheme /= 'bl_mynnedmf') then
+          call physics_error_fatal('config_les_model = mynn3dtke with config_mynn_3dtke > 0 ' // &
+                                   'requires config_pbl_scheme = bl_mynnedmf')
+       endif
+    else
+       if(config_pbl_scheme /= 'off') then
+          call physics_error_fatal('config_les_model = mynn3dtke with config_mynn_3dtke = 0 is a ' // &
+                                   'stand-alone turbulence scheme: set config_pbl_scheme = off')
+       endif
+       if(trim(config_les_surface) == 'varying' .and. config_sfclayer_scheme == 'off') then
+          call physics_error_fatal('config_les_model = mynn3dtke with config_les_surface = varying ' // &
+                                   'requires a surface layer scheme')
+       endif
+    endif
+ elseif(config_mynn_3dtke > 0) then
+    call physics_error_fatal('config_mynn_3dtke > 0 requires config_les_model = mynn3dtke')
  endif
 
 !checks if any physics process is called. if not, return:
