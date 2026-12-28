@@ -46,8 +46,9 @@
  logical,pointer:: cu_grell_freitas_in,cu_grell_freitas_li_in,cu_kain_fritsch_in,cu_ntiedtke_in
  logical,pointer:: cu_gfs_sas_in
  logical,pointer:: bl_mynnedmf_tkebudget_in,bl_mynn_diags3d_in
- logical,pointer:: bl_mynn_diags2d_in,bl_mynn_diags2dextra_in     
- logical,pointer:: bl_mynn_in,bl_mynnedmf_in,bl_tke_edmf_in,bl_ysu_in,bl_myj_in
+ logical,pointer:: bl_mynn_diags2d_in,bl_mynn_diags2dextra_in
+ logical,pointer:: bl_mynn_qke_in,bl_mynn_tkeadvect_in,config_mynn_tkeadvect     
+ logical,pointer:: bl_mynn_in,bl_mynnedmf_in,bl_ysu_in,bl_myj_in,bl_tke_edmf_in
  logical,pointer:: lsm_noah_in,lsm_ruc_in
  logical,pointer:: sf_noahmp_in
 
@@ -211,6 +212,8 @@
  call mpas_pool_get_config(configs,'config_mynn_tkebudget',config_mynn_tkebudget)
  call mpas_pool_get_config(configs,'config_mynn_diags2d',config_mynn_diags2d)
  call mpas_pool_get_config(configs,'config_mynn_diags3d',config_mynn_diags3d)
+ call mpas_pool_get_config(configs,'config_mynn_tkeadvect',config_mynn_tkeadvect)
+
  nullify(bl_mynn_in)
  call mpas_pool_get_package(packages,'bl_mynn_inActive',bl_mynn_in)
 
@@ -231,7 +234,13 @@
       
  nullify(bl_mynn_diags3d_in)
  call mpas_pool_get_package(packages,'bl_mynn_diags3d_inActive',bl_mynn_diags3d_in)
-      
+
+ nullify(bl_mynn_qke_in)
+ call mpas_pool_get_package(packages,'bl_mynn_qke_inActive',bl_mynn_qke_in)
+
+ nullify(bl_mynn_tkeadvect_in)
+ call mpas_pool_get_package(packages,'bl_mynn_tkeadvect_inActive',bl_mynn_tkeadvect_in)
+
  nullify(bl_ysu_in)
  call mpas_pool_get_package(packages,'bl_ysu_inActive',bl_ysu_in)
 
@@ -245,6 +254,8 @@
     .not.associated(bl_mynn_diags2dextra_in) .or. &  
     .not.associated(bl_mynn_diags3d_in) .or. &
     .not.associated(bl_mynnedmf_tkebudget_in) .or. &
+    .not.associated(bl_mynn_qke_in) .or. &
+    .not.associated(bl_mynn_tkeadvect_in) .or. &
     .not.associated(bl_ysu_in) .or. &
     .not.associated(bl_myj_in)) then
     call mpas_log_write('====================================================================================',messageType=MPAS_LOG_ERR)
@@ -261,6 +272,8 @@
  bl_mynn_diags2dextra_in = .false.     
  bl_mynn_diags3d_in = .false.
  bl_mynnedmf_tkebudget_in = .false.
+ bl_mynn_qke_in = .false.
+ bl_mynn_tkeadvect_in = .false.
  bl_ysu_in  = .false.
  bl_myj_in = .false.
  if(config_pbl_scheme=='bl_mynn') then
@@ -278,6 +291,13 @@
  elseif(config_pbl_scheme == 'bl_myj') then
     bl_myj_in = .true.
  endif
+ if(bl_mynn_in .or. bl_mynnedmf_in) then
+    if(config_mynn_tkeadvect) then
+       bl_mynn_tkeadvect_in = .true.
+    else
+       bl_mynn_qke_in = .true.
+    endif
+ endif
 
  call mpas_log_write('    bl_mynn_in              = $l', logicArgs=(/bl_mynn_in/))
  call mpas_log_write('    bl_mynnedmf_in          = $l', logicArgs=(/bl_mynnedmf_in/))
@@ -286,6 +306,8 @@
  call mpas_log_write('    bl_mynn_diags2dextra_in = $l', logicArgs=(/bl_mynn_diags2dextra_in/))     
  call mpas_log_write('    bl_mynn_diags3d_in      = $l', logicArgs=(/bl_mynn_diags3d_in/))
  call mpas_log_write('    bl_mynnedmf_tkebudget_in= $l', logicArgs=(/bl_mynnedmf_tkebudget_in/))
+ call mpas_log_write('    bl_mynn_qke_in          = $l', logicArgs=(/bl_mynn_qke_in/))
+ call mpas_log_write('    bl_mynn_tkeadvect_in    = $l', logicArgs=(/bl_mynn_tkeadvect_in/))
  call mpas_log_write('    bl_ysu_in               = $l', logicArgs=(/bl_ysu_in/))
  call mpas_log_write('    bl_myj_in               = $l', logicArgs=(/bl_myj_in/))
  call mpas_log_write('')

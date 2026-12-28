@@ -26,4 +26,4 @@
         url = https://github.com/JiliDong-NOAA/MMM-physics.git 
 [submodule "src/core_atmosphere/stochastic_physics"]
 	path = src/core_atmosphere/stochastic_physics
-	url = https://github.com/dtcenter/stochastic_physics.git
+	url = https://github.com/NOAA-PSL/stochastic_physics.git
