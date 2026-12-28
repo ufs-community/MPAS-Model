@@ -6,11 +6,14 @@ PHYSICS_MODDIRS = $(addprefix -I../physics/, physics_mmm physics_wrf physics_noa
 
 OBJS = mpas_atm_time_integration.o \
        mpas_atm_boundaries.o \
-       mpas_atm_dissipation_models.o
+       mpas_atm_dissipation_models.o \
+       mpas_atm_3dtke.o
 
 all: $(OBJS)
 
-mpas_atm_time_integration.o: mpas_atm_boundaries.o mpas_atm_iau.o mpas_atm_dissipation_models.o
+mpas_atm_time_integration.o: mpas_atm_boundaries.o mpas_atm_iau.o mpas_atm_dissipation_models.o mpas_atm_3dtke.o
+
+mpas_atm_3dtke.o: mpas_atm_dissipation_models.o
 
 mpas_atm_boundaries.o:
 

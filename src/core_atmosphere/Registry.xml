@@ -154,7 +154,7 @@
                 <nml_option name="config_les_model" type="character" default_value="none"
                      units="-"
                      description="LES dissipation model"
-                     possible_values="`none', `3d_smagorinsky', `prognostic_1.5_order'"/>
+                     possible_values="`none', `3d_smagorinsky', `prognostic_1.5_order', `mynn3dtke'"/>
 
                 <nml_option name="config_les_surface" type="character" default_value="none"
                      units="-"
@@ -531,7 +531,13 @@
 #ifdef DO_PHYSICS
                 <package name="les"
                          description="Variables and options associated with LES models"
-                         active_when="trim(config_les_model) /= 'none'"/>
+                         active_when="trim(config_les_model) /= 'none' .and. .not. (trim(config_les_model) == 'mynn3dtke' .and. config_mynn_3dtke > 0)"/>
+                <package name="les_3dtke"
+                         description="Variables associated with the 3D-TKE turbulence option"
+                         active_when="trim(config_les_model) == 'mynn3dtke'"/>
+                <package name="les_3dtke_mynn"
+                         description="Variables exchanged between the dynamics and MYNN-EDMF in the 3D-TKE option"
+                         active_when="trim(config_les_model) == 'mynn3dtke' .and. config_mynn_3dtke > 0"/>
                 <package name="sfclayer"
                          description="Variables and options associated with surface layer physics"
                          active_when="(trim(config_physics_suite) /= 'none' .and. trim(config_sfclayer_scheme) == 'suite') .or.  any(trim(config_sfclayer_scheme) == [ character(len=StrKind) :: 'sf_monin_obukhov', 'sf_monin_obukhov_rev', 'sf_mynn', 'sf_mynnsfclay', 'sf_myj' ])"/>
@@ -2493,6 +2499,40 @@
                 <var name="bn2" type="real" dimensions="nVertLevels nCells Time" units="s^{-2}"
                      description="Square of Brunt-Vaisala frequency"/>
 
+#ifdef DO_PHYSICS
+                <var name="eddy_diff_horz" type="real" dimensions="nVertLevels nCells Time" units="m^2 s^{-1}"
+                     description="horizontal eddy diffusivity for heat and scalars, 3D-TKE option"
+                     packages="les_3dtke"/>
+
+                <var name="eddy_diff_vert" type="real" dimensions="nVertLevels nCells Time" units="m^2 s^{-1}"
+                     description="vertical eddy diffusivity for heat and scalars, 3D-TKE option"
+                     packages="les_3dtke"/>
+
+                <var name="eddy_visc_meso" type="real" dimensions="nVertLevels nCells Time" units="m^2 s^{-1}"
+                     description="mesoscale vertical eddy viscosity for the nonlocal momentum flux, 3D-TKE option"
+                     packages="les_3dtke"/>
+
+                <var name="tke_diss_length" type="real" dimensions="nVertLevels nCells Time" units="m"
+                     description="TKE dissipation length, 3D-TKE option"
+                     packages="les_3dtke"/>
+
+                <var name="nl_heat_flux" type="real" dimensions="nVertLevelsP1 nCells Time" units="K m s^{-1}"
+                     description="nonlocal kinematic heat flux, 3D-TKE option"
+                     packages="les_3dtke"/>
+
+                <var name="nl_gamu" type="real" dimensions="nCells Time" units="s^{-1}"
+                     description="nonlocal zonal momentum flux coefficient, 3D-TKE option"
+                     packages="les_3dtke"/>
+
+                <var name="nl_gamv" type="real" dimensions="nCells Time" units="s^{-1}"
+                     description="nonlocal meridional momentum flux coefficient, 3D-TKE option"
+                     packages="les_3dtke"/>
+
+                <var name="hpbl_3dtke" type="real" dimensions="nCells Time" units="m"
+                     description="boundary layer depth diagnosed by the 3D-TKE option"
+                     packages="les_3dtke"/>
+#endif
+
                 <var name="tend_rtheta_adv" type="real" dimensions="nVertLevels nCells Time" units="kg K m^{-3} s^{-1}"
                      description="flux divergence for rho*theta_m/zz, used in the Tiedtke convective parameterization"/>
 
@@ -3172,6 +3212,11 @@
                      description="=0:use buoyancy-flux functions;= 1:use O-Gorman (2011)"
                      possible_values="0,1"/>
 
+                <nml_option name="config_mynn_3dtke" type="integer" default_value="0" in_defaults="false"
+                     units="-"
+                     description="3D-TKE option (config_les_model = 'mynn3dtke'): = 0: stand-alone scale-adaptive 3D-TKE scheme (no PBL scheme); = 1: 3D-TKE coupled with the MYNN-EDMF PBL scheme"
+                     possible_values="0,1"/>
+
                 <nml_option name="config_spp_pbl" type="integer" default_value="0" in_defaults="false"
                      units="-"
                      description="configuration for spp boundary layer"
@@ -3536,6 +3581,22 @@
                 <var name="qke" type="real" dimensions="nVertLevels nCells Time" units="m^{2} s^{-2}"
                      description="twice turbulent kinetic energy"
                      packages="bl_mynn_qke_in"/>
+
+                <var name="def_2" type="real" dimensions="nVertLevels nCells Time" units="s^{-2}"
+                     description="horizontal deformation squared from the dynamics, 3D-TKE coupled with MYNN-EDMF"
+                     packages="les_3dtke_mynn"/>
+
+                <var name="def_3" type="real" dimensions="nVertLevels nCells Time" units="m^{2} s^{-3}"
+                     description="horizontal TKE transport from the dynamics, 3D-TKE coupled with MYNN-EDMF"
+                     packages="les_3dtke_mynn"/>
+
+                <var name="dku3d_h" type="real" dimensions="nVertLevels nCells Time" units="m^{2} s^{-1}"
+                     description="horizontal eddy viscosity (momentum) from MYNN-EDMF, 3D-TKE coupled with MYNN-EDMF"
+                     packages="les_3dtke_mynn"/>
+
+                <var name="dku3d_e" type="real" dimensions="nVertLevels nCells Time" units="m^{2} s^{-1}"
+                     description="horizontal eddy diffusivity (scalars) from MYNN-EDMF, 3D-TKE coupled with MYNN-EDMF"
+                     packages="les_3dtke_mynn"/>
 
                 <var name="qsq" type="real" dimensions="nVertLevels nCells Time" units="{kg kg^{-1}}^2"
                      description="liquid water variance"

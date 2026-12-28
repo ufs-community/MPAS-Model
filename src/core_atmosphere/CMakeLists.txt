@@ -285,6 +285,7 @@ set(ATMOSPHERE_CORE_PHYSICS_MYNN-EDMF_SOURCES
     src/module_bl_mynnedmf.F90
     src/MPAS/module_bl_mynnedmf_common.F90
     src/module_bl_mynnedmf_diags.F90
+    src/module_bl_mynnedmf_3dtke.F90
     src/module_bl_mynnedmf_driver.F90
 )
 list(TRANSFORM ATMOSPHERE_CORE_PHYSICS_MYNN-EDMF_SOURCES PREPEND physics/physics_noaa/MYNN-EDMF/)
@@ -516,6 +517,7 @@ list(TRANSFORM ATMOSPHERE_CORE_DIAGNOSTIC_SOURCES PREPEND diagnostics/)
 set(ATMOSPHERE_CORE_DYNAMICS_SOURCES
     mpas_atm_boundaries.F
     mpas_atm_dissipation_models.F
+    mpas_atm_3dtke.F
     mpas_atm_iau.F
     mpas_atm_time_integration.F)
 list(TRANSFORM ATMOSPHERE_CORE_DYNAMICS_SOURCES PREPEND dynamics/)

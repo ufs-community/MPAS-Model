@@ -41,6 +41,7 @@ module atm_time_integration
    
    use mpas_atm_iau  
    use mpas_atm_dissipation_models
+   use mpas_atm_3dtke, only : tke3d_type, tke3d_compute_k, tke3d_implicit_u, tke3d_implicit_w, tke3d_scalars
 
    ! Provides definition of halo_exchange_routine
 #include "mpas_halo_interface.inc"
@@ -6004,7 +6005,7 @@ module atm_time_integration
    !
    !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-      use mpas_atm_dissipation_models, only : les_model_from_string, les_surface_from_string
+      use mpas_atm_dissipation_models, only : les_model_from_string, les_surface_from_string, LES_MODEL_3DTKE
 
       implicit none
 
@@ -6038,6 +6039,14 @@ module atm_time_integration
                                                     h_divergence, bn2, edgesOnCell_sign, edgesOnVertex_sign, rw_save, ru_save
 
       real (kind=RKIND), dimension(:,:), pointer :: eddy_visc_horz, eddy_visc_vert
+      real (kind=RKIND), dimension(:,:), pointer :: eddy_diff_horz
+
+      type (tke3d_type) :: t3d
+      integer, pointer :: config_dynamics_split, index_qke_adv
+      logical, pointer :: config_split_dynamics_transport
+#ifdef DO_PHYSICS
+      integer, pointer :: config_mynn_3dtke
+#endif
 
       real (kind=RKIND), dimension(:,:), pointer :: theta_m_save
 
@@ -6271,6 +6280,54 @@ module atm_time_integration
       les_model_opt = les_model_from_string(config_les_model)
       les_surface_opt = les_surface_from_string(config_les_surface)
 
+      !
+      ! 3D-TKE option: horizontal diffusivity for heat and scalars, and the
+      ! fields and settings used by mpas_atm_3dtke
+      !
+      eddy_diff_horz => eddy_visc_horz
+      if (les_model_opt == LES_MODEL_3DTKE) then
+         call mpas_pool_get_config(configs, 'config_dynamics_split_steps', config_dynamics_split)
+         call mpas_pool_get_config(configs, 'config_split_dynamics_transport', config_split_dynamics_transport)
+         call mpas_pool_get_dimension(state, 'index_qke_adv', index_qke_adv)
+         call mpas_pool_get_array(diag, 'eddy_diff_horz', eddy_diff_horz)
+
+         t3d % surface_opt = les_surface_opt
+         t3d % index_tke = index_tke
+         t3d % index_qke_adv = index_qke_adv
+         t3d % dt_dyn = dt
+         if (config_split_dynamics_transport) t3d % dt_dyn = dt / real(config_dynamics_split, kind=RKIND)
+         t3d % heat_flux = config_surface_heat_flux
+         t3d % moisture_flux = config_surface_moisture_flux
+         t3d % drag_coef = config_surface_drag_coefficient
+         t3d % eddy_diff_horz => eddy_diff_horz
+         call mpas_pool_get_array(diag, 'eddy_diff_vert', t3d % eddy_diff_vert)
+         call mpas_pool_get_array(diag, 'eddy_visc_meso', t3d % eddy_visc_meso)
+         call mpas_pool_get_array(diag, 'tke_diss_length', t3d % diss_length)
+         call mpas_pool_get_array(diag, 'nl_heat_flux', t3d % nl_heat_flux)
+         call mpas_pool_get_array(diag, 'nl_gamu', t3d % gamu)
+         call mpas_pool_get_array(diag, 'nl_gamv', t3d % gamv)
+         call mpas_pool_get_array(diag, 'hpbl_3dtke', t3d % hpbl)
+         call mpas_pool_get_array(mesh, 'meshDensity', t3d % meshDensity)
+#ifdef DO_PHYSICS
+         call mpas_pool_get_config(configs, 'config_mynn_3dtke', config_mynn_3dtke)
+         t3d % coupled = (config_mynn_3dtke > 0)
+         if (t3d % coupled) then
+            call mpas_pool_get_array(diag_physics, 'def_2', t3d % def_2)
+            call mpas_pool_get_array(diag_physics, 'def_3', t3d % def_3)
+            call mpas_pool_get_array(diag_physics, 'dku3d_h', t3d % dku3d_h)
+            call mpas_pool_get_array(diag_physics, 'dku3d_e', t3d % dku3d_e)
+            if (index_qke_adv <= 0) call mpas_pool_get_array(diag_physics, 'qke', t3d % qke)
+         else if (les_surface_opt == LES_SURFACE_VARYING) then
+            t3d % hfx => hfx
+            t3d % qfx => qfx
+            t3d % ust => ustm
+            call mpas_pool_get_array(diag_physics, 'br', t3d % br)
+            call mpas_pool_get_array(diag_physics, 'wspd', t3d % wspd)
+            call mpas_pool_get_array(diag_physics, 'rmol', t3d % rmol)
+         end if
+#endif
+      end if
+
       call atm_compute_dyn_tend_work(nCells, nEdges, nVertices, nVertLevels, &
          nCellsSolve, nEdgesSolve, vertexDegree, maxEdges, maxEdges2, num_scalars, index_qv, index_qc, moist_start, moist_end, &
          tend_scalars, &
@@ -6294,6 +6351,7 @@ module atm_time_integration
          config_number_rayleigh_damp_u_levels, config_number_cam_damping_levels, &
          config_surface_heat_flux, config_surface_moisture_flux, config_surface_drag_coefficient, &
          rthdynten, ustm, hfx, qfx, &
+         t3d, eddy_diff_horz, &
          cellStart, cellEnd, vertexStart, vertexEnd, edgeStart, edgeEnd, &
          cellSolveStart, cellSolveEnd, vertexSolveStart, vertexSolveEnd, edgeSolveStart, edgeSolveEnd)
 
@@ -6329,12 +6387,13 @@ module atm_time_integration
       config_number_rayleigh_damp_u_levels, config_number_cam_damping_levels, &
       config_surface_heat_flux, config_surface_moisture_flux, config_surface_drag_coefficient, &
       rthdynten, ustm, hfx, qfx, &
+      t3d, eddy_diff_horz, &
       cellStart, cellEnd, vertexStart, vertexEnd, edgeStart, edgeEnd, &
       cellSolveStart, cellSolveEnd, vertexSolveStart, vertexSolveEnd, edgeSolveStart, edgeSolveEnd)
 
 
       use mpas_atm_dimensions
-      use mpas_atm_dissipation_models, only : LES_MODEL_NONE
+      use mpas_atm_dissipation_models, only : LES_MODEL_NONE, LES_MODEL_3DTKE
 
 
       implicit none
@@ -6387,6 +6446,8 @@ module atm_time_integration
       real (kind=RKIND), dimension(nVertLevels,nCells+1) :: eddy_visc_vert
       real (kind=RKIND), dimension(nVertLevels,nCells+1) :: bn2
       real (kind=RKIND), dimension(:) :: ustm, hfx, qfx
+      type (tke3d_type), intent(in) :: t3d
+      real (kind=RKIND), dimension(nVertLevels,nCells+1) :: eddy_diff_horz
       real (kind=RKIND), dimension(nVertLevels,nCells+1) :: prandtl_3d_inv
       real (kind=RKIND), dimension(maxEdges,nCells+1) :: edgesOnCell_sign
       real (kind=RKIND), dimension(vertexDegree,nVertices+1) :: edgesOnVertex_sign
@@ -6429,6 +6490,7 @@ module atm_time_integration
 
       real (kind=RKIND) :: cf1, cf2, cf3
       real (kind=RKIND) :: prandtl_inv, r_areaCell, rgas_cprcv
+      integer :: index_tke_mix
 
       real (kind=RKIND) :: r_earth
       real (kind=RKIND), dimension(nVertLevels,nCells+1) :: ur_cell
@@ -6525,6 +6587,10 @@ module atm_time_integration
 
       prandtl_inv = 1.0_RKIND / prandtl
       invDt = 1.0_RKIND / dt
+
+      ! with 3D-TKE, the turbulence scalar (tke, or the advected MYNN qke) is mixed in mpas_atm_3dtke
+      index_tke_mix = index_tke
+      if (les_model_opt == LES_MODEL_3DTKE .and. t3d % coupled) index_tke_mix = t3d % index_qke_adv
       inv_r_earth = 1.0_RKIND / r_earth
 
       v_mom_eddy_visc2   = config_v_mom_eddy_visc2
@@ -6572,6 +6638,21 @@ module atm_time_integration
 
             end if
 
+         else if (les_model_opt == LES_MODEL_3DTKE) then
+
+            call calculate_n2( bn2, theta_m, exner, pressure_b, pp, zgrid, scalars, index_qv, index_qc, qtot, &
+                               cellStart, cellEnd, nCells)
+
+            call tke3d_compute_k( t3d, dynamics_substep, dt, config_len_disp, config_visc4_2dsmag,       &
+                                  u, v, ur_cell, vr_cell, w, theta_m, scalars, index_qv, bn2,             &
+                                  zgrid, rho_zz, zz,                                                      &
+                                  deformation_coef_c2, deformation_coef_s2, deformation_coef_cs,          &
+                                  deformation_coef_c, deformation_coef_s,                                 &
+                                  nEdgesOnCell, edgesOnCell, cellsOnEdge,                                 &
+                                  eddy_visc_horz, eddy_visc_vert, tend_scalars,                           &
+                                  h_mom_eddy_visc4, h_theta_eddy_visc4,                                   &
+                                  cellStart, cellEnd, nCells, nEdges                                     )
+
          else if (les_model_opt /= LES_MODEL_NONE) then
 
             ! call mpas_log_write(' BV call, index qv, qc, tke $i $i $i ', intArgs=(/index_qv, index_qc, index_tke/))
@@ -6608,6 +6689,16 @@ module atm_time_integration
                end do
             end do
             !$acc end parallel
+
+            if (les_model_opt == LES_MODEL_3DTKE) then
+               do iCell = cellStart,cellEnd
+                  do k = nVertLevels-config_number_cam_damping_levels + 1, nVertLevels
+                     visc2cam = 4.0*2.0833*config_len_disp*config_mpas_cam_coef
+                     visc2cam = visc2cam*(1.0-real(nVertLevels-k)/real(config_number_cam_damping_levels))
+                     eddy_diff_horz(k,iCell) = max(eddy_diff_horz(k,iCell),visc2cam)
+                  end do
+               end do
+            end if
 
          end if
 
@@ -6801,6 +6892,12 @@ module atm_time_integration
                                  delsq_u, delsq_vorticity, delsq_divergence,                                  &
                                  u, v, divergence, vorticity, rho_edge, rho_zz, u_init, v_init, ustm, tend_u_euler )
 
+         if (les_model_opt == LES_MODEL_3DTKE .and. .not. t3d % coupled) then
+            call tke3d_implicit_u( t3d, u, v, ur_cell, vr_cell, scalars, index_qv, rho_zz, zz, rho_edge, zgrid, &
+                                   fzm, fzp, eddy_visc_vert, angleEdge, cellsOnEdge, tend_u_euler,             &
+                                   edgeSolveStart, edgeSolveEnd, nCells, nEdges                               )
+         end if
+
       end if ! (rk_step 1 test for computing mixing terms)
 
 !$OMP BARRIER
@@ -6939,6 +7036,11 @@ module atm_time_integration
                                  eddy_visc_horz, eddy_visc_vert,                           &
                                  les_model_opt, les_surface_opt,                           &
                                  tend_w_euler                                             )
+
+         if (les_model_opt == LES_MODEL_3DTKE .and. .not. t3d % coupled) then
+            call tke3d_implicit_w( t3d, w, rho_zz, zz, zgrid, fzm, fzp, eddy_visc_horz, tend_w_euler, &
+                                   cellSolveStart, cellSolveEnd, nCells                              )
+         end if
 
       end if ! mixing for w computed in first rk_step
 
@@ -7094,14 +7196,25 @@ module atm_time_integration
                                          prandtl_3d_inv,                                           &
                                          delsq_theta,                                              &
                                          theta_m, rho_edge, rho_zz, zz,                            &
-                                         eddy_visc_horz, eddy_visc_vert,                           &
+                                         eddy_diff_horz, eddy_visc_vert,                           &
                                          bn2, config_len_disp, scalars, tend_scalars,              &
-                                         index_tke, index_qv, num_scalars, config_mix_scalars,     &
+                                         index_tke_mix, index_qv, num_scalars, config_mix_scalars, &
                                          les_model_opt, les_surface_opt, clock, dt,                &
                                          config_surface_heat_flux, config_surface_moisture_flux,   &
                                          ur_cell, vr_cell,                                         &
                                          hfx, qfx,                                                 &
                                          tend_theta_euler, dynamics_substep                       )
+
+         if (les_model_opt == LES_MODEL_3DTKE) then
+!$OMP BARRIER
+            call tke3d_scalars( t3d, dynamics_substep, dt, config_mix_scalars, moist_start, moist_end, index_qv, &
+                                theta_m, scalars, ur_cell, vr_cell, rho_zz, zz, zgrid, fzm, fzp, rho_edge,      &
+                                eddy_visc_horz, eddy_visc_vert,                                                 &
+                                nEdgesOnCell, edgesOnCell, cellsOnEdge, edgesOnCell_sign,                       &
+                                invAreaCell, invDcEdge, dvEdge, meshScalingDel2,                                &
+                                tend_theta_euler, tend_scalars,                                                 &
+                                cellSolveStart, cellSolveEnd, nCells, nEdges                                   )
+         end if
 
       end if ! theta mixing calculated first rk_step
 

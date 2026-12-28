@@ -579,7 +579,11 @@
     qkeadv_p,         &!
     qshear_p,         &!
     qwt_p,            &!
-    tkepbl_p           !
+    tkepbl_p,         &!
+    def2_p,           &!horizontal deformation squared from the dynamics, 3D-TKE option                     [s-2]
+    def3_p,           &!horizontal TKE transport from the dynamics, 3D-TKE option                          [m2 s-3]
+    dku3dh_p,         &!horizontal eddy viscosity (momentum)  , 3D-TKE option                            [m2 s-1]
+    dku3de_p           !horizontal eddy diffusivity (scalars) , 3D-TKE option                          [m2 s-1]
 
  real(kind=RKIND),dimension(:,:,:),allocatable:: &
     edmfa_p,          &!
