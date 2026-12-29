@@ -591,7 +591,7 @@
  real(kind=RKIND),dimension(:,:),pointer:: rthratenlw,rthratensw
 
 !local pointers for bl_tke_edmf adapter:
- real(kind=RKIND),dimension(:),pointer:: areaCell,skintemp,vegfra
+ real(kind=RKIND),dimension(:),pointer:: areaCell,vegfra
 
 !local pointers for MYNN scheme:
  real(kind=RKIND),pointer:: len_disp
